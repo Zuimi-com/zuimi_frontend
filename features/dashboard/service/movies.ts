@@ -1,3 +1,4 @@
+import axios from "axios";
 import { axiosInstance } from "@/lib/axios";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -36,6 +37,7 @@ export type MediaManifest = {
   protocol: "hls" | "dash";
   manifest_path: string;
   is_active: boolean;
+  forensic_variants: boolean;
   created_at: string;
 };
 
@@ -64,6 +66,9 @@ export type MovieAsset = {
   is_streamable: boolean;
   failure_reason: string;
   latest_job: ProcessingJob | null;
+  /** A processed version exists that viewers are not watching yet. */
+  has_pending_version: boolean;
+  can_publish: boolean;
   renditions: MediaRendition[];
   manifests: MediaManifest[];
   created_at: string;
@@ -94,6 +99,110 @@ export type CreateMoviePayload = {
 const MOVIES_ENDPOINT = "/movies/";
 const MOVIE_UPLOAD_ENDPOINT = "/movies/upload/";
 const ASSETS_ENDPOINT = "/movies/admin/media/assets/";
+const DIRECT_UPLOAD_INTENTS_ENDPOINT = "/movies/admin/media/direct-upload-intents/";
+const DIRECT_UPLOAD_COMPLETIONS_ENDPOINT = "/movies/admin/media/direct-upload-completions/";
+// Cloudinary chunked uploads need chunks of at least 5 MB (except the last).
+const DIRECT_UPLOAD_CHUNK_BYTES = 20 * 1024 * 1024;
+// Cloudinary rejects signatures older than an hour and checks every chunk.
+const DIRECT_UPLOAD_RESIGN_AFTER_MS = 45 * 60 * 1000;
+const DIRECT_UPLOAD_CHUNK_ATTEMPTS = 3;
+
+type AssetUploadResult = {
+  asset: MovieAsset;
+  processing_job: ProcessingJob;
+};
+
+type DirectUploadIntent = {
+  intent_id: string;
+  upload_url: string;
+  expires_at: string;
+  fields: Record<string, string | number>;
+};
+
+function randomUploadId() {
+  // crypto.randomUUID only exists in secure contexts; the dashboard is also
+  // opened over plain http on a LAN during development.
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function withChunkRetries<T>(send: () => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await send();
+    } catch (error) {
+      const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+      const retryable = status === undefined || status >= 500;
+      if (!retryable || attempt >= DIRECT_UPLOAD_CHUNK_ATTEMPTS) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 2000 * attempt));
+    }
+  }
+}
+
+/**
+ * Upload a source video straight from the browser to Cloudinary in chunks,
+ * so multi-gigabyte films never pass through the Next.js proxy or Django.
+ * Returns null when the backend has no Cloudinary configured (local dev).
+ */
+async function uploadSourceDirect(
+  movieId: string,
+  sourceFile: File,
+  onProgress?: (percent: number) => void,
+): Promise<AssetUploadResult | null> {
+  let intent: DirectUploadIntent;
+  try {
+    const res = await axiosInstance.post<DirectUploadIntent>(DIRECT_UPLOAD_INTENTS_ENDPOINT, {
+      movie_id: movieId,
+      kind: "source",
+      file_name: sourceFile.name,
+      size_bytes: sourceFile.size,
+    });
+    intent = res.data;
+  } catch (error) {
+    if (axios.isAxiosError(error) && error.response?.status === 503) return null;
+    throw error;
+  }
+
+  const uploadId = randomUploadId();
+  let signedAt = Date.now();
+  for (let start = 0; start < sourceFile.size; start += DIRECT_UPLOAD_CHUNK_BYTES) {
+    if (Date.now() - signedAt > DIRECT_UPLOAD_RESIGN_AFTER_MS) {
+      const refreshed = await axiosInstance.post<DirectUploadIntent>(
+        `${DIRECT_UPLOAD_INTENTS_ENDPOINT}${intent.intent_id}/signature/`,
+      );
+      intent = refreshed.data;
+      signedAt = Date.now();
+    }
+
+    const end = Math.min(start + DIRECT_UPLOAD_CHUNK_BYTES, sourceFile.size);
+    const body = new FormData();
+    Object.entries(intent.fields).forEach(([key, value]) => body.append(key, String(value)));
+    body.append("file", sourceFile.slice(start, end), sourceFile.name);
+
+    await withChunkRetries(() =>
+      // Plain axios: Cloudinary must not receive the dashboard's cookies.
+      axios.post(intent.upload_url, body, {
+        headers: {
+          "X-Unique-Upload-Id": uploadId,
+          "Content-Range": `bytes ${start}-${end - 1}/${sourceFile.size}`,
+        },
+        onUploadProgress: (event) => {
+          if (!onProgress || !sourceFile.size) return;
+          const sent = Math.min(event.loaded, end - start);
+          onProgress(Math.min(100, Math.round(((start + sent) / sourceFile.size) * 100)));
+        },
+      }),
+    );
+  }
+
+  const completion = await axiosInstance.post<AssetUploadResult>(DIRECT_UPLOAD_COMPLETIONS_ENDPOINT, {
+    intent_id: intent.intent_id,
+    public_id: String(intent.fields.public_id),
+    size_bytes: sourceFile.size,
+  });
+  return completion.data;
+}
 
 export const useGetMovies = (enabled = true) => {
   return useQuery({
@@ -174,14 +283,15 @@ export const useUploadMovieAsset = () => {
       sourceFile: File;
       onProgress?: (percent: number) => void;
     }) => {
+      const direct = await uploadSourceDirect(movieId, sourceFile, onProgress);
+      if (direct) return direct;
+
+      // Fallback when Cloudinary is not configured: upload through Django.
       const formData = new FormData();
       formData.append("movie", movieId);
       formData.append("source_file", sourceFile);
 
-      const res = await axiosInstance.post<{
-        asset: MovieAsset;
-        processing_job: ProcessingJob;
-      }>(ASSETS_ENDPOINT, formData, {
+      const res = await axiosInstance.post<AssetUploadResult>(ASSETS_ENDPOINT, formData, {
         headers: {
           "Content-Type": "multipart/form-data",
         },

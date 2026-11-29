@@ -296,7 +296,9 @@ function AssetStatusBadge({ asset }: { asset: MovieAsset }) {
     >
       {statusIcons[asset.status]}
       {asset.is_streamable
-        ? "Published"
+        ? asset.has_pending_version
+          ? "Published · new version ready"
+          : "Published"
         : {
             uploaded: "Waiting to process",
             processing: "Preparing video",
@@ -363,30 +365,31 @@ function AssetActions({
         </button>
       )}
 
-      {canPublish && asset.status === "ready" &&
-        (asset.is_streamable ? (
-          <button
-            data-tutorial="movie-asset-unpublish"
-            type="button"
-            onClick={onUnpublish}
-            disabled={isBusy}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
-          >
-            <CircleOff className="h-3.5 w-3.5" />
-            Unpublish
-          </button>
-        ) : (
-          <button
-            data-tutorial="movie-asset-publish"
-            type="button"
-            onClick={onPublish}
-            disabled={isBusy}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50"
-          >
-            <Send className="h-3.5 w-3.5" />
-            Publish
-          </button>
-        ))}
+      {canPublish && asset.can_publish && (
+        <button
+          data-tutorial="movie-asset-publish"
+          type="button"
+          onClick={onPublish}
+          disabled={isBusy}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50"
+        >
+          <Send className="h-3.5 w-3.5" />
+          {asset.is_streamable ? "Publish new version" : "Publish"}
+        </button>
+      )}
+
+      {canPublish && asset.is_streamable && (
+        <button
+          data-tutorial="movie-asset-unpublish"
+          type="button"
+          onClick={onUnpublish}
+          disabled={isBusy}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+        >
+          <CircleOff className="h-3.5 w-3.5" />
+          Unpublish
+        </button>
+      )}
     </div>
   );
 }
@@ -549,6 +552,8 @@ export default function MovieUploadSection() {
       status,
       is_streamable: published,
       failure_reason: failed ? "The source could not be prepared." : "",
+      has_pending_version: false,
+      can_publish: ready && !published,
       latest_job: {
         id: "tutorial-job",
         asset: "tutorial-asset",
@@ -579,6 +584,7 @@ export default function MovieUploadSection() {
             protocol: "hls",
             manifest_path: "tutorial/master.m3u8",
             is_active: true,
+            forensic_variants: false,
             created_at: "2026-09-30T00:05:00Z",
           }]
         : [],
@@ -763,7 +769,7 @@ export default function MovieUploadSection() {
         (assetFilter === "published"
           ? asset.is_streamable
           : assetFilter === "ready"
-            ? asset.status === "ready" && !asset.is_streamable
+            ? asset.status === "ready" && asset.can_publish
             : asset.status === assetFilter)),
   );
   const existingUpload = sortedAssets.find(
@@ -1473,7 +1479,13 @@ export default function MovieUploadSection() {
                 publishAsset.isPending ||
                 unpublishAsset.isPending;
               const nextStep = asset.is_streamable
-                ? "Available to viewers. Unpublish to remove streaming access."
+                ? asset.has_pending_version
+                  ? "A new version is ready. Viewers keep watching the current one until you select Publish new version."
+                  : asset.status === "processing" || asset.status === "uploaded"
+                    ? "Viewers keep watching the current version while the new one is prepared."
+                    : asset.status === "failed"
+                      ? "The new version could not be prepared. Viewers are still watching the current one. Retry processing."
+                      : "Available to viewers. Unpublish to remove streaming access."
                 : asset.status === "ready"
                   ? "Your video is ready. Select Publish when you want viewers to watch it."
                   : asset.status === "failed"
