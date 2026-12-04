@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import visibiltyOn from "../../public/eye-icon.svg";
+import visibilityOn from "../../public/eye-icon.svg";
 import lock from "../../public/lock.svg";
 import mail from "../../public/outline-email.svg";
 import visibilityOff from "../../public/visibility-off.svg";
@@ -59,122 +59,113 @@ export default function Page() {
     }
   }, [isAuthenticated, router]);
 
+  const inputClass =
+    "h-12 w-full min-w-0 rounded-xl border border-white/20 bg-white/10 px-4 text-base text-white placeholder:text-gray-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400";
+
   return (
-    <div className="bg-gradient-to-t from-[#101727] to-[#000000] min-h-screen pt-2">
-      <div>
-        <Image
-          src={Logo}
-          alt="logo"
-          className="w-[166.96px] h-[32.92px] mt-[52.68px] ml-[90px]"
-        />
-      </div>
+    <main className={`${inter.className} min-h-dvh bg-gradient-to-t from-[#101727] to-black px-4 pt-6 pb-8 sm:px-8 sm:pt-10 lg:px-[90px] lg:pt-[52px]`}>
+      <Image
+        src={Logo}
+        alt="Zuimi"
+        priority
+        className="h-auto w-32 sm:w-[167px]"
+      />
 
-      <div className="flex flex-col gap-8 mt-18">
-        <div
-          className={`${inter.className} font-bold text-[#FFFFFF] text-[32px] flex justify-center items-center`}
+      <section
+        aria-labelledby="admin-login-title"
+        className="mx-auto mt-10 w-full max-w-[834px] sm:mt-16"
+      >
+        <h1 id="admin-login-title" className="mb-6 text-center text-2xl font-bold text-white sm:mb-8 sm:text-[32px]">
+          Admin Login
+        </h1>
+
+        <form
+          onSubmit={handleSubmit}
+          className="space-y-5 rounded-3xl border border-white/20 bg-[#EFEDED0D] p-4 sm:space-y-6 sm:p-8 lg:p-[41px]"
         >
-          <p>Admin Login</p>
-        </div>
-
-        <div className="flex items-center justify-center mt-">
-          <form
-            onSubmit={handleSubmit}
-            className="border-[1px] border-[#FFFFFF33] bg-[#EFEDED0D] rounded-[24px] w-[834px] h-[410px] p-[41px] space-y-6"
-          >
-            {challenge ? (
-              <div className="space-y-4">
-                <label className="block text-white" htmlFor="admin-otp">Email verification code</label>
-                <input id="admin-otp" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                  inputMode="numeric" autoComplete="one-time-code" maxLength={6}
-                  className="border pl-5 text-white border-[#FFFFFF33] w-full h-[48px] rounded-xl bg-[#FFFFFF1A]" />
-                <button type="button" onClick={() => { setChallenge(""); setOtp(""); }} className="text-[#5F67C7]">Back to login</button>
+          {challenge ? (
+            <div className="space-y-3">
+              <label className="block text-white" htmlFor="admin-otp">
+                Email verification code
+              </label>
+              <input
+                id="admin-otp"
+                value={otp}
+                onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                className={inputClass}
+              />
+              <button
+                type="button"
+                onClick={() => { setChallenge(""); setOtp(""); }}
+                className="min-h-11 text-indigo-300 hover:underline"
+              >
+                Back to login
+              </button>
+            </div>
+          ) : (
+            <>
+              <div>
+                <label htmlFor="admin-email" className="mb-1 block text-white">Admin Email</label>
+                <div className="relative">
+                  <Image src={mail} alt="" width={20} height={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2" />
+                  <input
+                    id="admin-email"
+                    value={email}
+                    type="email"
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="admin@zuimi.com.ng"
+                    className={`${inputClass} pl-11`}
+                  />
+                </div>
               </div>
-            ) : (<>
-            <div className="relative">
-              <span className="block text-[#FFFFFF] mb-1"> Admin Email </span>
 
-              {!email && (
-                <div className="absolute left-4 top-1/2 -translate-y-1/2 flex items-center gap-2 pointer-events-none text-[#6A7280] pt-6">
-                  <Image src={mail} alt="mail" width={20} height={20} />
-                  <span>admin@zuimi.com.ng</span>
-                </div>
-              )}
-
-              <input
-                value={email}
-                type="email"
-                onChange={(e) => setEmail(e.target.value)}
-                className="border-[1px] pl-5 text-white border-[#FFFFFF33] w-[752px] h-[48px] rounded-xl bg-[#FFFFFF1A]"
-              />
-            </div>
-
-            <div className="relative">
-              <span className="block text-[#FFFFFF] mb-1"> Password </span>
-
-              {!password && (
-                <div className="absolute left-4 top-1/2 -translate-y-1/2 flex items-center gap-2 pointer-events-none text-[#6A7282] pt-6">
-                  <Image src={lock} alt="lock" width={20} height={20} />
-                  <span>Enter your password</span>
-                </div>
-              )}
-              <input
-                value={password}
-                type={showPassword ? "text" : "password"}
-                onChange={(e) => setPassword(e.target.value)}
-                className="border-[1px] text-white pl-5 border-[#FFFFFF33] w-[752px] h-[48px] rounded-xl bg-[#FFFFFF1A]"
-              />
-
-              <button
-                type="button"
-                aria-hidden
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-4 top-1/2 mr-4  -translate-y-1/2 cursor-pointer pt-6"
-              >
-                {showPassword ? (
-                  <Image
-                    src={visibilityOff}
-                    alt="visibility"
-                    className="w-[20px] h-[20px]"
+              <div>
+                <label htmlFor="admin-password" className="mb-1 block text-white">Password</label>
+                <div className="relative">
+                  <Image src={lock} alt="" width={20} height={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2" />
+                  <input
+                    id="admin-password"
+                    value={password}
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Enter your password"
+                    className={`${inputClass} pr-12 pl-11`}
                   />
-                ) : (
-                  <Image
-                    src={visibiltyOn}
-                    alt="visibility"
-                    className="w-[20px] h-[20px]"
-                  />
-                )}
-              </button>
-            </div>
+                  <button
+                    type="button"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute inset-y-0 right-0 flex w-12 cursor-pointer items-center justify-center rounded-xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-400"
+                  >
+                    <Image src={showPassword ? visibilityOff : visibilityOn} alt="" width={20} height={20} />
+                  </button>
+                </div>
+              </div>
 
-            <div className="flex justify-end">
-              <Link
-                href={"/forget-password"}
-                type="button"
-                className="text-[#5F67C7]"
-              >
-                Forgot Password?
-              </Link>
-            </div>
-            </>)}
+              <div className="flex justify-end">
+                <Link href="/forget-password" className="inline-flex min-h-11 items-center text-indigo-300 hover:underline">
+                  Forgot Password?
+                </Link>
+              </div>
+            </>
+          )}
 
-            <div>
-              <button
-                type="submit"
-                disabled={isDisabled}
-                className={`inline-flex items-center justify-center rounded-md w-[752px] h-[48px] ${isDisabled ? "bg-[#1684EF] " : "bg-[#1684EF] cursor-pointer"} px-4 py-2 text-lg font-medium text-white hover:opacity-95`}
-              >
-                {loading ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  </>
-                ) : (
-                  challenge ? "Verify code" : "Login to Admin Portal"
-                )}
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
-    </div>
+          <button
+            type="submit"
+            disabled={isDisabled}
+            aria-busy={loading}
+            className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center rounded-md bg-[#1684EF] px-3 py-2 text-center text-base font-medium text-white hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60 sm:text-lg"
+          >
+            {loading ? <Loader2 aria-label="Loading" className="h-4 w-4 animate-spin" /> : challenge ? "Verify code" : "Login to Admin Portal"}
+          </button>
+        </form>
+      </section>
+    </main>
   );
 }
