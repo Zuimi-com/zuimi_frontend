@@ -18,7 +18,7 @@ export default function ForensicsLaunch({ basePath = "/api/operator/backend" }: 
     } catch { setError("Could not open the forensics console."); }
     finally { setBusy(false); }
   }
-  return <main className="mx-auto max-w-3xl p-8 space-y-5"><h1 className="text-2xl font-bold">Forensics investigations</h1>
+  return <main className="mx-auto max-w-3xl space-y-5 px-2 py-4 sm:p-8"><h1 className="text-2xl font-bold">Forensics investigations</h1>
     <p>Open the restricted evidence and attribution console with your Zuimi operator account.</p>
     {error && <p role="alert" className="text-red-700">{error}</p>}
     <button disabled={busy} onClick={openConsole} className="rounded bg-blue-600 px-5 py-3 text-white disabled:opacity-50">{busy ? "Opening…" : "Open forensics console"}</button>

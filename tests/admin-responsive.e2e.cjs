@@ -191,3 +191,65 @@ test('admin data tables scroll within their own region on a phone', { timeout: 9
     assert.ok(scrolled.left > 0, `${label} can scroll: ${JSON.stringify(scrolled)}`);
   }
 });
+
+test('movie upload, newsletter formatting and report review stay usable on a phone', { timeout: 120000 }, async t => {
+  const browser = await openBrowser(t);
+  const page = await dashboardPage(t, browser, 320);
+  await page.route(/\/api\/admin\/backend\/(?:movies|producers)\//, route => route.fulfill({ json: [] }));
+  await page.route(/\/api\/admin\/backend\/community\/report-review\?(?:.*)/, route => route.fulfill({
+    json: {
+      count: 1, next: null, results: [{
+        id: 'report-1', reason: 'Fixture report', details: '', created_at: '2026-12-01T11:00:00Z',
+        target: { type: 'post', title: 'Fixture film', body: 'Example text', removed: false, deleted: false, spoiler: false },
+        author: { name: 'Example viewer', restricted: false, suspended: false },
+      }],
+    },
+  }));
+
+  await page.goto('/admin/movies');
+  const details = page.getByRole('heading', { name: 'Movie details', exact: true });
+  await details.waitFor();
+  await noPageOverflow(page);
+  await page.getByRole('button', { name: /upload video for a saved movie/i }).click();
+  await details.waitFor({ state: 'hidden' });
+  await noPageOverflow(page);
+  await page.getByRole('button', { name: /add a new movie/i }).click();
+  await details.waitFor();
+
+  await page.goto('/admin/compose-letter');
+  const toolbar = page.getByRole('group', { name: 'Newsletter formatting' });
+  await toolbar.waitFor();
+  for (const label of ['Bold', 'Italic', 'Strikethrough', 'Link', 'Bullet list', 'Insert image']) {
+    const bounds = await toolbar.getByRole('button', { name: label, exact: true }).boundingBox();
+    assert.ok(bounds && bounds.width >= 44 && bounds.x >= 0 && bounds.x + bounds.width <= 320, label);
+  }
+  await noPageOverflow(page);
+
+  await page.setViewportSize({ width: 320, height: 360 });
+  await page.goto('/admin/reports');
+  await page.getByRole('button', { name: 'Review', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Review report' });
+  await dialog.waitFor();
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await dialog.waitFor({ state: 'hidden' });
+  await noPageOverflow(page);
+});
+
+test('newsletter image actions are visible without hover on a touch screen', { timeout: 90000 }, async t => {
+  const browser = await openBrowser(t);
+  const page = await dashboardPage(t, browser, 390);
+  await page.route('**/api/admin/backend/newsletter/media/**', route => route.fulfill({
+    json: [{
+      id: 'image-fixture', media_type: 'IMAGE', uploaded_at: '2026-12-01T11:00:00Z',
+      media_data: { url: 'https://res.cloudinary.com/demo/image/upload/sample.jpg' },
+    }],
+  }));
+  await page.route('**/_next/image?**', route => route.fulfill({
+    contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><rect width="20" height="20"/></svg>',
+  }));
+  await page.goto('/admin/images');
+  const copy = page.getByRole('button', { name: 'Copy Link', exact: true });
+  await copy.waitFor();
+  assert.equal(await copy.evaluate(node => getComputedStyle(node.parentElement).opacity), '1');
+  await noPageOverflow(page);
+});

@@ -154,12 +154,12 @@ export function NewsletterSendCard({
       </div>
 
       {showConfirmation ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
+        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/40 p-3 sm:p-4">
           <section
             data-tutorial="newsletter-send-confirm"
             role="dialog"
             aria-modal="true"
-            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+            className="max-h-full w-full max-w-md overflow-y-auto rounded-2xl bg-white p-4 shadow-2xl sm:p-6"
           >
             <div className="flex items-start justify-between gap-4">
               <div>
@@ -172,7 +172,7 @@ export function NewsletterSendCard({
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <div className="mt-6 flex justify-end gap-3">
+            <div className="mt-6 flex flex-wrap justify-end gap-3">
               <button type="button" onClick={() => !isPlayback && setConfirmOpen(false)} className="rounded-lg border px-4 py-2 text-sm">
                 Cancel
               </button>
