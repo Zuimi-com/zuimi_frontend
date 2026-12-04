@@ -120,10 +120,10 @@ function ConfirmDialog({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/40 p-3 sm:p-4">
       <div
         data-tutorial="catalog-confirm-dialog"
-        className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl"
+        className="max-h-full w-full max-w-sm overflow-y-auto rounded-2xl bg-white p-4 shadow-2xl sm:p-6"
       >
         <div className="mb-4 flex items-start gap-3">
           <div
@@ -631,7 +631,7 @@ function EntitySection({
                 </p>
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <div role="region" aria-label="Catalog results table" tabIndex={0} className="overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-500">
                 <table className="w-full">
                   <thead>
                     <tr className="border-b border-slate-200">

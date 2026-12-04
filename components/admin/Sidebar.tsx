@@ -18,7 +18,7 @@ function cx(...classes: Array<string | false | undefined>) {
   return classes.filter(Boolean).join(" ");
 }
 
-export default function Sidebar() {
+export default function Sidebar({ className, onNavigate }: { className?: string; onNavigate?: () => void }) {
   const pathname = usePathname();
   const { logout, admin } = useAdminAuth();
   const { isPlayback } = useAdminTutorial();
@@ -268,11 +268,12 @@ export default function Sidebar() {
 
   return (
     <aside
+      id="admin-sidebar"
       data-tutorial="admin-sidebar"
-      className="h-full w-72 shrink-0 overflow-y-auto overscroll-contain border-r border-gray-200 p-6"
+      className={cx("h-full w-full shrink-0 overflow-y-auto overscroll-contain p-3 sm:p-6 lg:w-64 lg:border-r lg:border-gray-200 xl:w-72", className)}
     >
       <div className="flex min-h-full flex-col rounded-xl border border-gray-100 bg-white p-4 shadow-md">
-        <nav className="space-y-1">
+        <nav aria-label="Admin navigation" className="space-y-1">
           {items.filter(item => canVisitAdminPage(admin, item.key)).map((item) => {
             const active = item.key === pathname;
 
@@ -285,9 +286,13 @@ export default function Sidebar() {
                     ? "admin-nav-tutorials"
                     : undefined
                 }
-                onClick={(event) => isPlayback && event.preventDefault()}
+                aria-current={active ? "page" : undefined}
+                onClick={(event) => {
+                  if (isPlayback) event.preventDefault();
+                  else if (!event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey) onNavigate?.();
+                }}
                 className={cx(
-                  "w-full text-left relative flex items-center gap-3 px-3 py-2.5 rounded-lg transition",
+                  "w-full text-left relative flex min-h-11 items-center gap-3 px-3 py-2.5 rounded-lg transition",
                   active
                     ? "zuimi-gradient text-white"
                     : "text-gray-700 hover:bg-gray-50",
@@ -314,7 +319,7 @@ export default function Sidebar() {
             type="button"
             data-tutorial="admin-logout"
             disabled={isPlayback}
-            className="w-full text-left flex items-center gap-3 px-3 py-2.5 text-gray-700 hover:bg-gray-50 rounded-lg"
+            className="w-full text-left flex min-h-11 items-center gap-3 px-3 py-2.5 text-gray-700 hover:bg-gray-50 rounded-lg"
             onClick={async () => {
               await logout();
               window.location.href = "/admin-login";

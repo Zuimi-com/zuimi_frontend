@@ -192,7 +192,7 @@ export default function OperatorsPage() {
             className="flex flex-wrap items-center justify-between gap-3 border-b pb-3"
           >
             <div>
-              <strong>{account.email}</strong>
+              <strong className="break-all">{account.email}</strong>
               <p data-tutorial={index === 0 ? "operator-state" : undefined} className="text-sm">
                 {account.role} · {account.enabled ? (account.active ? "Active" : "Invitation pending") : "Disabled"}
               </p>
@@ -211,12 +211,12 @@ export default function OperatorsPage() {
       </section>
 
       {visibleConfirm ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
+        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/40 p-3 sm:p-4">
           <section
             data-tutorial="operator-confirm"
             role="dialog"
             aria-modal="true"
-            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+            className="max-h-full w-full max-w-md overflow-y-auto rounded-2xl bg-white p-4 shadow-2xl sm:p-6"
           >
             <h2 className="text-lg font-semibold">
               {visibleConfirm.enabled ? "Disable operator access?" : "Enable operator access?"}

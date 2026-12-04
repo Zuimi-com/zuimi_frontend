@@ -92,7 +92,7 @@ export default function NewsletterHistory({
           Saved drafts and delivery outcomes for newsletter broadcasts.
         </p>
       </div>
-      <div className="overflow-x-auto">
+      <div role="region" aria-label="Newsletter history table" tabIndex={0} className="overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-500">
         <table className="w-full min-w-[860px]">
           <thead>
             <tr className="border-b border-gray-200">

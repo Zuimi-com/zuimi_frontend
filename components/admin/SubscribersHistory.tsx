@@ -33,7 +33,7 @@ export default function SubscribersTable({
       data-tutorial="subscriber-overview"
       className="w-full overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm"
     >
-      <div className="flex items-end justify-between gap-4 px-5 py-4">
+      <div className="flex flex-wrap items-end justify-between gap-2 px-4 py-4 sm:gap-4 sm:px-5">
         <div>
           <h1 className="text-2xl font-semibold text-gray-900">Subscribers</h1>
           <p className="mt-1 text-sm text-gray-600">
@@ -44,7 +44,7 @@ export default function SubscribersTable({
           {displayedRows.length.toLocaleString()} total
         </p>
       </div>
-      <div className="overflow-x-auto">
+      <div role="region" aria-label="Subscribers table" tabIndex={0} className="overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-500">
         <table className="w-full">
           <thead>
             <tr className="border-b border-gray-200">

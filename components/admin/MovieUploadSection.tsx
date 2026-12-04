@@ -914,7 +914,7 @@ export default function MovieUploadSection() {
 
           {!isPlayback && (
             <div className="flex flex-wrap items-end gap-3 border-b border-slate-100 px-4 py-4 sm:px-6">
-              <label className="block space-y-1 text-sm font-medium text-slate-700">
+              <label className="block min-w-0 max-w-full space-y-1 text-sm font-medium text-slate-700">
                 <span>Resume a private draft</span>
                 <select
                   value={draftId ?? ""}
@@ -927,7 +927,7 @@ export default function MovieUploadSection() {
                     setMovieFileKey((current) => current + 1);
                     setFormError("");
                   }}
-                  className="block rounded-lg border border-slate-300 bg-white px-3 py-2"
+                  className="block max-w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
                 >
                   <option value="" disabled>{drafts.isPending ? "Loading drafts…" : "Select a saved draft"}</option>
                   {drafts.data?.map((draft) => (
@@ -1027,7 +1027,7 @@ export default function MovieUploadSection() {
                   />
                 </label>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid gap-3 sm:grid-cols-2">
                   <label data-tutorial="movie-duration" className="block">
                     <span className="mb-2 block text-sm font-semibold text-slate-700">
                       Duration (minutes) *

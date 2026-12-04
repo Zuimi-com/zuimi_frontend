@@ -24,7 +24,7 @@ export default function CreatorApplications() {
     void load();
   }, [load]);
   return (
-    <div className="zuimi-board rounded-xl p-6">
+    <div className="zuimi-board rounded-xl p-3 sm:p-6">
       <header className="zb-hero">
         <div>
           <p className="zb-eyebrow">Creator relationships</p>
