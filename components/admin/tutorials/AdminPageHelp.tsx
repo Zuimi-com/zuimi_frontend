@@ -11,12 +11,12 @@ export default function AdminPageHelp() {
   if (!pageTutorials.length) return null;
 
   return (
-    <div className="relative" data-tutorial="admin-page-help">
+    <div className="sm:relative" data-tutorial="admin-page-help">
       <button
         type="button"
         onClick={() => !isPlayback && setOpen((value) => !value)}
         disabled={isPlayback}
-        className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-white px-3 py-2 text-sm font-semibold text-blue-700 shadow-sm hover:bg-blue-50 disabled:cursor-default"
+        className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg border border-blue-200 bg-white px-2.5 py-2 sm:gap-2 sm:px-3 text-sm font-semibold text-blue-700 shadow-sm hover:bg-blue-50 disabled:cursor-default"
         aria-expanded={open}
       >
         <BookOpen className="h-4 w-4" />
@@ -24,7 +24,7 @@ export default function AdminPageHelp() {
         {pageTutorials.length > 1 ? <ChevronDown className="h-4 w-4" /> : null}
       </button>
       {open ? (
-        <div className="absolute right-0 z-40 mt-2 w-80 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
+        <div className="absolute inset-x-3 top-full z-40 mt-1 max-h-[min(50dvh,22rem)] overflow-y-auto sm:right-0 sm:left-auto sm:mt-2 sm:w-80 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
           {pageTutorials.map((tutorial) => (
             <button
               key={tutorial.id}

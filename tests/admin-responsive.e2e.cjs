@@ -34,6 +34,7 @@ test('admin login and email verification fit a narrow phone and desktop', { time
       const context = await browser.newContext({ baseURL, viewport: { width, height: 700 }, hasTouch: width < 700 });
       t.after(() => context.close());
       const page = await context.newPage();
+      page.setDefaultNavigationTimeout(25000);
       const loginRequests = [];
       await context.route('**/api/admin/session', route => route.fulfill({ status: 401, json: {} }));
       await context.route('**/api/admin/session/login', route => {
@@ -71,4 +72,84 @@ test('admin login and email verification fit a narrow phone and desktop', { time
       await noPageOverflow(page);
     });
   }
+});
+
+const superuser = {
+  id: 'responsive-admin',
+  email: 'admin@example.test',
+  is_staff: true,
+  is_superuser: true,
+  is_dashboard_admin: true,
+  permissions: {},
+  capabilities: { manage_operators: true },
+};
+
+async function dashboardPage(t, browser, width, admin = superuser) {
+  const context = await browser.newContext({ baseURL, viewport: { width, height: 720 }, hasTouch: width < 1024 });
+  t.after(() => context.close());
+  await context.route('**/api/admin/session', route => route.fulfill({ json: { user: admin } }));
+  await context.route('**/api/admin/backend/newsletter/admin/summary/**', route => route.fulfill({
+    json: { subscriber_count: 12, draft_count: 3, queued_count: 0, sent_count: 6 },
+  }));
+  const page = await context.newPage();
+  page.setDefaultNavigationTimeout(25000);
+  page.setDefaultTimeout(12000);
+  return page;
+}
+
+test('dashboard navigation works at phone, tablet and desktop widths', { timeout: 120000 }, async t => {
+  const browser = await openBrowser(t);
+  for (const width of [320, 768, 1024, 1440]) {
+    await t.test(`viewport ${width}px`, async t => {
+      const page = await dashboardPage(t, browser, width);
+      await page.goto('/admin');
+      await page.getByRole('heading', { name: 'Dashboard', exact: true }).waitFor();
+      await noPageOverflow(page);
+
+      const nav = page.getByRole('navigation', { name: 'Admin navigation' });
+      const open = page.getByRole('button', { name: 'Open admin navigation' });
+      const close = page.getByRole('button', { name: 'Close admin navigation' });
+      if (width < 1024) {
+        assert.equal(await nav.isVisible(), false);
+        await open.click();
+        assert.equal(await close.getAttribute('aria-expanded'), 'true');
+        assert.equal(await nav.getByRole('link', { name: 'Dashboard', exact: true }).getAttribute('aria-current'), 'page');
+        await page.keyboard.press('Escape');
+        await nav.waitFor({ state: 'hidden' });
+        assert.equal(await open.evaluate(button => document.activeElement === button), true);
+        await open.click();
+      } else {
+        await nav.waitFor();
+        assert.equal(await open.isVisible(), false);
+      }
+      await nav.getByRole('link', { name: 'Tutorials & Help' }).click();
+      await page.waitForURL('**/admin/tutorials');
+      await page.locator('#admin-content h1').waitFor();
+      assert.equal(await nav.isVisible(), width >= 1024);
+      await noPageOverflow(page);
+    });
+  }
+});
+
+test('mobile navigation respects roles and keeps tutorial targets visible', { timeout: 120000 }, async t => {
+  const browser = await openBrowser(t);
+  const page = await dashboardPage(t, browser, 390, {
+    ...superuser, is_superuser: false, capabilities: {}, permissions: { overview: 'view' },
+  });
+  await page.goto('/admin');
+  const open = page.getByRole('button', { name: 'Open admin navigation' });
+  const nav = page.getByRole('navigation', { name: 'Admin navigation' });
+  await open.click();
+  assert.deepEqual(await nav.getByRole('link').allTextContents(), ['Dashboard', 'Tutorials & Help']);
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: 'Page Help' }).click();
+  const help = page.getByRole('button', { name: /Understand the admin dashboard/ });
+  await help.waitFor();
+  const bounds = await help.boundingBox();
+  assert.ok(bounds && bounds.x >= 0 && bounds.x + bounds.width <= 390);
+
+  await page.goto('/admin?tutorial=admin-dashboard-overview&step=3');
+  await nav.waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Close admin navigation' }).isDisabled(), true);
 });

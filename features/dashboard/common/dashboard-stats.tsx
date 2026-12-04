@@ -51,7 +51,7 @@ export default function DashboardStats() {
 
   return (
     <section className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Dashboard</h1>
           {summary.isError ? (
@@ -65,7 +65,7 @@ export default function DashboardStats() {
           href="/admin/compose-letter"
           data-tutorial="admin-compose-shortcut"
           onClick={(event) => isPlayback && event.preventDefault()}
-          className="rounded-lg bg-zuimi-blue px-4 py-2 text-sm font-medium text-white transition hover:opacity-90"
+          className="inline-flex min-h-11 items-center rounded-lg bg-zuimi-blue px-4 py-2 text-sm font-medium text-white transition hover:opacity-90"
         >
           Compose Letter
         </Link>}
@@ -73,18 +73,18 @@ export default function DashboardStats() {
 
       <div
         data-tutorial="admin-dashboard-stats"
-        className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid gap-3 sm:grid-cols-2 sm:gap-6 xl:grid-cols-4"
       >
         {stats.map((item) => {
           const Icon = item.icon;
           return (
             <div
               key={item.title}
-              className="flex flex-col gap-4 rounded-xl border bg-background p-5"
+              className="flex min-w-0 flex-col gap-3 rounded-xl border bg-background p-4 sm:gap-4 sm:p-5"
             >
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-sm text-zuimi-accent">{item.title}</span>
-                <div className={`flex h-9 w-9 items-center justify-center rounded-full ${item.iconBg}`}>
+                <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${item.iconBg}`}>
                   <Icon className={`h-5 w-5 ${item.iconColor}`} />
                 </div>
               </div>
