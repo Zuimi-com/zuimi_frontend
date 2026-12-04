@@ -153,3 +153,41 @@ test('mobile navigation respects roles and keeps tutorial targets visible', { ti
   await nav.waitFor();
   assert.equal(await page.getByRole('button', { name: 'Close admin navigation' }).isDisabled(), true);
 });
+
+test('admin data tables scroll within their own region on a phone', { timeout: 90000 }, async t => {
+  const browser = await openBrowser(t);
+  const page = await dashboardPage(t, browser, 320);
+  await page.route(/\/api\/admin\/backend\/dashboard-admins\/audit\/?(?:\?|$)/, route => route.fulfill({
+    json: {
+      events: [{
+        id: 1, actor: 'admin-with-a-long-email-address@example.test', action: 'admin.change',
+        target: 'fixture-id-that-is-long-enough-to-test-wrapping', details: { status: 'updated' },
+        created_at: '2026-12-01T11:00:00Z',
+      }],
+      next_before: null,
+    },
+  }));
+  await page.route('**/api/admin/backend/newsletter/broadcasts/**', route => route.fulfill({ json: [] }));
+  await page.route('**/api/admin/backend/newsletter/waitlist/**', route => route.fulfill({ json: [{
+    id: 'subscriber-1', email: 'subscriber-with-a-long-email-address@example.test', first_name: 'Test',
+    last_name: 'Subscriber', created_at: '2026-12-01T11:00:00Z',
+  }] }));
+
+  for (const [route, label] of [
+    ['/admin/audit', 'Audit history table'],
+    ['/admin/newsletter', 'Newsletter history table'],
+    ['/admin/subscribers', 'Subscribers table'],
+  ]) {
+    await page.goto(route);
+    const table = page.getByRole('region', { name: label });
+    await table.waitFor();
+    await noPageOverflow(page);
+    await table.focus();
+    assert.equal(await table.evaluate(node => document.activeElement === node), true);
+    const scrolled = await table.evaluate(node => {
+      node.scrollTo({ left: node.scrollWidth, behavior: 'instant' });
+      return { left: node.scrollLeft, width: node.clientWidth, scroll: node.scrollWidth };
+    });
+    assert.ok(scrolled.left > 0, `${label} can scroll: ${JSON.stringify(scrolled)}`);
+  }
+});

@@ -35,8 +35,8 @@ export default function AdminAuditPage() {
       <h1 className="text-3xl font-semibold tracking-tight">Audit history</h1>
       {error && <p role="alert" className="text-red-800">{error}</p>}
       {!loading && !error && events.length === 0 && <p>No admin actions have been recorded.</p>}
-      {events.length > 0 && <div className="overflow-auto rounded-xl border border-slate-200 bg-white">
-        <table className="w-full text-left text-sm">
+      {events.length > 0 && <div role="region" aria-label="Audit history table" tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-200 bg-white focus-visible:outline-2 focus-visible:outline-blue-500">
+        <table className="w-full min-w-[36rem] text-left text-sm">
           <thead className="bg-slate-50"><tr>
             <th scope="col" className="px-4 py-3">When</th>
             <th scope="col" className="px-4 py-3">Admin</th>
