@@ -477,4 +477,612 @@ function EntitySection({
                       <img
                         src={localImagePreview}
                         alt="Selected preview"
-                        c
+                        className="h-14 w-14 rounded-md border border-emerald-200 object-cover"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-medium text-slate-800">
+                          {form.imageFile?.name}
+                        </p>
+                        <p className="text-xs text-emerald-600 mt-1">Ready to upload</p>
+                        {title === "Directors" && (
+                          <button type="button" onClick={() => void cropImage()} className="mt-1 text-xs font-medium text-blue-700 hover:underline">
+                            Crop to a centred square
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div
+                className={`flex items-end gap-2 ${
+                  supportsImage ? "md:col-span-2" : "md:col-span-3"
+                }`}
+              >
+                <button
+                  data-tutorial={`catalog-${tutorialSlug}-submit`}
+                  type="submit"
+                  disabled={isPlayback || isBusy || !form.primary.trim()}
+                  className="inline-flex w-full flex-1 items-center justify-center gap-2 rounded-lg bg-linear-to-r from-[#0f4ea8] to-[#1684ef] px-4 py-2.5 text-sm font-semibold text-white transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {isBusy ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Plus className="h-4 w-4" />
+                  )}
+                  {editingId ? "Update" : "Create entry"}
+                </button>
+
+                {(editingId || adding) && (
+                  <button
+                    aria-label="Cancel editing"
+                    data-tutorial={`catalog-${tutorialSlug}-cancel`}
+                    type="button"
+                    onClick={() => {
+                      if (!isPlayback) resetForm();
+                    }}
+                    disabled={isPlayback}
+                    className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+          </form>
+
+  );
+
+  return (
+    <section
+      data-tutorial={`catalog-${tutorialSlug}-overview`}
+      className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-lg shadow-slate-200/60"
+    >
+      {/* Header */}
+      <div className="bg-linear-to-r from-slate-50 via-white to-blue-50 px-6 py-5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-100">
+              {getEntityIcon()}
+            </div>
+            <div>
+              <h2 className="text-xl font-semibold tracking-tight text-slate-900">
+                {title}
+              </h2>
+              <p className="mt-1 text-sm text-slate-600">{description}</p>
+            </div>
+          </div>
+
+          <div className="flex flex-col items-end gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                resetForm();
+                setIsExpanded(true);
+                setAdding(true);
+              }}
+              disabled={!canManage || isPlayback || isBusy}
+              className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+            >
+              <Plus className="h-4 w-4" />
+              Add New Entry
+            </button>
+            <div className="inline-flex items-center gap-3 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm shadow-sm">
+              <div className="flex items-center gap-1">
+                <div className="h-2 w-2 rounded-full bg-emerald-500" />
+                <span className="font-semibold text-slate-900">{activeCount}</span>
+                <span className="text-slate-600">active</span>
+              </div>
+              {inactiveCount > 0 && (
+                <>
+                  <div className="h-3 border-l border-slate-300" />
+                  <div className="flex items-center gap-1">
+                    <div className="h-2 w-2 rounded-full bg-amber-500" />
+                    <span className="font-semibold text-slate-900">{inactiveCount}</span>
+                    <span className="text-slate-600">inactive</span>
+                  </div>
+                </>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsExpanded(!isExpanded)}
+              className="text-xs font-medium text-blue-600 hover:text-blue-700"
+            >
+              {isExpanded ? "Hide" : "Show"} details
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {isExpanded && (
+        <>
+          {canManage && !editingId && (adding || isPlayback) && entryForm}
+          {/* Data Section */}
+          <div className="px-6 py-6">
+            {isLoading && !isPlayback ? (
+              <div className="space-y-3">
+                {[1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className="h-12 rounded-lg bg-gradient-to-r from-slate-200 to-slate-100 animate-pulse"
+                  />
+                ))}
+              </div>
+            ) : displayRows.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50/50 py-8 text-center">
+                <div className="mb-3 flex justify-center">
+                  {title === "Directors" ? (
+                    <Crown className="h-8 w-8 text-slate-400" />
+                  ) : title === "Actors" ? (
+                    <Film className="h-8 w-8 text-slate-400" />
+                  ) : title === "Producers" ? (
+                    <BriefcaseBusiness className="h-8 w-8 text-slate-400" />
+                  ) : (
+                    <Music className="h-8 w-8 text-slate-400" />
+                  )}
+                </div>
+                <p className="mb-1 text-sm font-medium text-slate-600">
+                  No {title.toLowerCase()} yet
+                </p>
+                <p className="text-xs text-slate-500">
+                  Select Add New Entry to create the first record.
+                </p>
+              </div>
+            ) : (
+              <div role="region" aria-label="Catalog results table" tabIndex={0} className="overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-500">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-slate-200">
+                      <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">
+                        Name
+                      </th>
+                      {supportsImage && (
+                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">
+                          Image
+                        </th>
+                      )}
+                      <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">
+                        Details
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">
+                        Status
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">
+                        Last Updated
+                      </th>
+                      <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-600">
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {displayRows.map((row) => (
+                      <Fragment key={row.id}>
+                      <tr
+                        className="border-b border-slate-100 transition hover:bg-blue-50/30 last:border-0"
+                      >
+                        <td className="px-4 py-3">
+                          <p className="font-semibold text-slate-900">
+                            {row.primary}
+                          </p>
+                        </td>
+                        {supportsImage && (
+                          <td className="px-4 py-3">
+                            {row.imageUrl ? (
+                              <img
+                                src={row.imageUrl}
+                                alt={row.primary}
+                                className="h-10 w-10 rounded-lg border border-slate-200 object-cover"
+                              />
+                            ) : (
+                              <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50">
+                                <Camera className="h-4 w-4 text-slate-400" />
+                              </div>
+                            )}
+                          </td>
+                        )}
+                        <td className="px-4 py-3">
+                          <p className="text-sm text-slate-600">
+                            {row.secondary ? (
+                              <span>{row.secondary}</span>
+                            ) : (
+                              <span className="italic text-slate-400">
+                                No details
+                              </span>
+                            )}
+                          </p>
+                          {isProducer && row.secondary && (
+                            row.emailVerified ? (
+                              <span className="text-xs font-medium text-emerald-700">Email verified</span>
+                            ) : (
+                              <button
+                                type="button"
+                                className="mt-1 text-xs font-medium text-blue-700 hover:underline disabled:opacity-50"
+                                disabled={!canManage || isPlayback || isBusy}
+                                onClick={async () => {
+                                  try {
+                                    await onSendVerification?.(row.id);
+                                    toast.success("Verification email sent");
+                                  } catch (error) {
+                                    toast.error(getErrorMessage(error));
+                                  }
+                                }}
+                              >
+                                Send verification email
+                              </button>
+                            )
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span
+                            className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold gap-1.5 ${
+                              row.status === "active"
+                                ? "bg-emerald-100 text-emerald-700"
+                                : "bg-amber-100 text-amber-700"
+                            }`}
+                          >
+                            <span
+                              className={`h-2 w-2 rounded-full ${
+                                row.status === "active"
+                                  ? `bg-emerald-500 ${isProducer ? "motion-safe:animate-pulse" : ""}`
+                                  : "bg-amber-500"
+                              }`}
+                            />
+                            {row.status === "active" ? "Active" : "Inactive"}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <p className="text-sm text-slate-600">
+                            {extractDate(row.updatedAt)}
+                          </p>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              data-tutorial={`catalog-${tutorialSlug}-edit`}
+                              type="button"
+                              aria-label={`Edit ${row.primary}`}
+                              onClick={() => {
+                                setAdding(false);
+                                setImageError("");
+                                setEditingId(row.id);
+                                setForm({
+                                  primary: row.primary,
+                                  secondary: row.secondary || "",
+                                  imageFile: null,
+                                });
+                              }}
+                              disabled={!canManage || isPlayback}
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-700 transition hover:bg-blue-100"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                              <span className="hidden sm:inline">Edit</span>
+                            </button>
+
+                            {row.status === "inactive" ? (
+                              <button
+                                data-tutorial={`catalog-${tutorialSlug}-reactivate`}
+                                type="button"
+                                onClick={() =>
+                                  setActivateConfirm(row.id)
+                                }
+                                disabled={!canManage || isPlayback}
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 transition hover:bg-emerald-100"
+                              >
+                                <RotateCcw className="h-3.5 w-3.5" />
+                                <span className="hidden sm:inline">
+                                  Reactivate
+                                </span>
+                              </button>
+                            ) : (
+                              <button
+                                data-tutorial={`catalog-${tutorialSlug}-deactivate`}
+                                type="button"
+                                onClick={() =>
+                                  setDeactivateConfirm(row.id)
+                                }
+                                disabled={!canManage || isPlayback || isBusy}
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                                <span className="hidden sm:inline">
+                                  Deactivate
+                                </span>
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                      {canManage && editingId === row.id && (
+                        <tr>
+                          <td colSpan={supportsImage ? 6 : 5}>{entryForm}</td>
+                        </tr>
+                      )}
+                      </Fragment>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </>
+      )}
+
+      <ConfirmDialog
+        isOpen={!!deactivateConfirm || (isPlayback && demoState === "deactivate")}
+        title="Deactivate entry?"
+        description="This entry will be marked as inactive and won't appear in listings. You can reactivate it later."
+        confirmText="Deactivate"
+        cancelText="Cancel"
+        isDangerous
+        isLoading={deactivateLoading || isPlayback}
+        onConfirm={handleDeactivateClick}
+        onCancel={() => setDeactivateConfirm(null)}
+      />
+
+      <ConfirmDialog
+        isOpen={!!activateConfirm || (isPlayback && demoState === "reactivate")}
+        title="Reactivate entry?"
+        description="This entry will be marked as active and will appear in listings."
+        confirmText="Reactivate"
+        cancelText="Cancel"
+        isDangerous={false}
+        isLoading={activateLoading || isPlayback}
+        onConfirm={handleActivateClick}
+        onCancel={() => setActivateConfirm(null)}
+      />
+    </section>
+  );
+}
+
+const mapProfileRows = (rows: CatalogProfile[] | undefined): EntityRow[] => {
+  if (!rows) {
+    return [];
+  }
+
+  return rows.map((row) => ({
+    id: row.id,
+    primary: row.full_name,
+    secondary: row.bio,
+    imageUrl: row.profile_image,
+    status: row.is_active ? "active" : "inactive",
+    updatedAt: row.updated_at,
+  }));
+};
+
+const mapGenreRows = (rows: CatalogGenre[] | undefined): EntityRow[] => {
+  if (!rows) {
+    return [];
+  }
+
+  return rows.map((row) => ({
+    id: row.id,
+    primary: row.name,
+    secondary: row.description,
+    status: row.status,
+    updatedAt: row.updated_at,
+  }));
+};
+
+const mapProducerRows = (rows: CatalogProducer[] | undefined): EntityRow[] => {
+  if (!rows) {
+    return [];
+  }
+
+  return rows.map((row) => ({
+    id: row.id,
+    primary: row.full_name,
+    secondary: row.email,
+    emailVerified: Boolean(row.email_verified_at),
+    status: row.status,
+    updatedAt: row.updated_at,
+  }));
+};
+
+export default function CatalogManagementSection({
+  mode = "all",
+}: CatalogManagementSectionProps) {
+  const { isPlayback } = useAdminTutorial();
+  const { admin } = useAdminAuth();
+  const canManageCatalog = hasAdminPermission(admin, "catalog", "manage");
+  const actorsQuery = useGetActors(!isPlayback && (mode === "all" || mode === "actors"));
+  const directorsQuery = useGetDirectors(!isPlayback && (mode === "all" || mode === "directors"));
+  const genresQuery = useGetGenres(!isPlayback && (mode === "all" || mode === "genres"));
+  const producersQuery = useGetProducers(!isPlayback && (mode === "all" || mode === "producers"));
+
+  const createActor = useCreateActor();
+  const updateActor = useUpdateActor();
+  const deactivateActor = useDeactivateActor();
+  const activateActor = useActivateActor();
+
+  const createDirector = useCreateDirector();
+  const updateDirector = useUpdateDirector();
+  const deactivateDirector = useDeactivateDirector();
+  const activateDirector = useActivateDirector();
+
+  const createGenre = useCreateGenre();
+  const updateGenre = useUpdateGenre();
+  const deactivateGenre = useDeactivateGenre();
+  const activateGenre = useActivateGenre();
+
+  const createProducer = useCreateProducer();
+  const sendVerification = useSendProducerVerification();
+  const updateProducer = useUpdateProducer();
+  const deactivateProducer = useDeactivateProducer();
+  const activateProducer = useActivateProducer();
+
+  const directorsRows = useMemo(
+    () => mapProfileRows(directorsQuery.data).sort((a, b) => a.primary.localeCompare(b.primary)),
+    [directorsQuery.data],
+  );
+
+  const actorsRows = useMemo(
+    () => mapProfileRows(actorsQuery.data).sort((a, b) => a.primary.localeCompare(b.primary)),
+    [actorsQuery.data],
+  );
+
+  const genresRows = useMemo(
+    () => mapGenreRows(genresQuery.data).sort((a, b) => a.primary.localeCompare(b.primary)),
+    [genresQuery.data],
+  );
+
+  const producersRows = useMemo(
+    () => mapProducerRows(producersQuery.data).sort((a, b) => a.primary.localeCompare(b.primary)),
+    [producersQuery.data],
+  );
+
+  const showDirectors = mode === "all" || mode === "directors";
+  const showActors = mode === "all" || mode === "actors";
+  const showGenres = mode === "all" || mode === "genres";
+  const showProducers = mode === "all" || mode === "producers";
+
+  const totalRecords = directorsRows.length + actorsRows.length + genresRows.length + producersRows.length;
+  const totalActive = 
+    directorsRows.filter(r => r.status === "active").length +
+    actorsRows.filter(r => r.status === "active").length +
+    genresRows.filter(r => r.status === "active").length +
+    producersRows.filter(r => r.status === "active").length;
+
+  return (
+    <div className="space-y-6">
+
+      {/* Content Sections */}
+      {showProducers && (
+        <EntitySection
+          canManage={hasAdminPermission(admin, "producers", "manage")}
+          title="Producers"
+          description="Add and maintain producers available during movie upload."
+          primaryLabel="Full Name"
+          secondaryLabel="Email"
+          rows={producersRows}
+          isLoading={producersQuery.isPending}
+          isBusy={
+            createProducer.isPending ||
+            updateProducer.isPending ||
+            deactivateProducer.isPending ||
+            activateProducer.isPending ||
+            sendVerification.isPending
+          }
+          onCreate={(values) =>
+            createProducer.mutateAsync({
+              full_name: values.primary,
+              email: values.secondary,
+            })
+          }
+          onUpdate={(id, values) =>
+            updateProducer.mutateAsync({
+              id,
+              data: {
+                full_name: values.primary,
+                email: values.secondary,
+              },
+            })
+          }
+          onDeactivate={(id) => deactivateProducer.mutateAsync(id)}
+          onActivate={(id) => activateProducer.mutateAsync(id)}
+          onSendVerification={(id) => sendVerification.mutateAsync(id)}
+        />
+      )}
+
+      {showDirectors && (
+        <EntitySection
+          canManage={canManageCatalog}
+          title="Directors"
+          description="Add and maintain director profiles used during movie upload."
+          primaryLabel="Full Name"
+          secondaryLabel="Bio"
+          supportsImage
+          rows={directorsRows}
+          isLoading={directorsQuery.isPending}
+          isBusy={
+            createDirector.isPending || updateDirector.isPending || deactivateDirector.isPending || activateDirector.isPending
+          }
+          onCreate={(values) =>
+            createDirector.mutateAsync({
+              full_name: values.primary,
+              bio: values.secondary,
+              profile_image_file: values.imageFile || undefined,
+            })
+          }
+          onUpdate={(id, values) =>
+            updateDirector.mutateAsync({
+              id,
+              data: {
+                full_name: values.primary,
+                bio: values.secondary,
+                profile_image_file: values.imageFile || undefined,
+              },
+            })
+          }
+          onDeactivate={(id) => deactivateDirector.mutateAsync(id)}
+          onActivate={(id) => activateDirector.mutateAsync(id)}
+        />
+      )}
+
+      {showActors && (
+        <EntitySection
+          canManage={canManageCatalog}
+          title="Actors"
+          description="Maintain cast profiles available for movie casting."
+          primaryLabel="Full Name"
+          secondaryLabel="Bio"
+          supportsImage
+          rows={actorsRows}
+          isLoading={actorsQuery.isPending}
+          isBusy={createActor.isPending || updateActor.isPending || deactivateActor.isPending || activateActor.isPending}
+          onCreate={(values) =>
+            createActor.mutateAsync({
+              full_name: values.primary,
+              bio: values.secondary,
+              profile_image_file: values.imageFile || undefined,
+            })
+          }
+          onUpdate={(id, values) =>
+            updateActor.mutateAsync({
+              id,
+              data: {
+                full_name: values.primary,
+                bio: values.secondary,
+                profile_image_file: values.imageFile || undefined,
+              },
+            })
+          }
+          onDeactivate={(id) => deactivateActor.mutateAsync(id)}
+          onActivate={(id) => activateActor.mutateAsync(id)}
+        />
+      )}
+
+      {showGenres && (
+        <EntitySection
+          canManage={canManageCatalog}
+          title="Genres"
+          description="Control genres available for movie classification."
+          primaryLabel="Name"
+          secondaryLabel="Description"
+          rows={genresRows}
+          isLoading={genresQuery.isPending}
+          isBusy={createGenre.isPending || updateGenre.isPending || deactivateGenre.isPending || activateGenre.isPending}
+          onCreate={(values) =>
+            createGenre.mutateAsync({
+              name: values.primary,
+              description: values.secondary,
+            })
+          }
+          onUpdate={(id, values) =>
+            updateGenre.mutateAsync({
+              id,
+              data: {
+                name: values.primary,
+                description: values.secondary,
+              },
+            })
+          }
+          onDeactivate={(id) => deactivateGenre.mutateAsync(id)}
+          onActivate={(id) => activateGenre.mutateAsync(id)}
+        />
+      )}
+    </div>
+  );
+}
