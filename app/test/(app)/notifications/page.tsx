@@ -22,6 +22,7 @@ const COMMUNITY_TEXT: Record<CommunityNotification["kind"], string> = {
 };
 
 function linkFor({ details }: AppNotification) {
+  if (details.auth_flow) return "/test/settings/security";
   if (details.movie_id) return `/test/films/${String(details.movie_id)}`;
   if (details.friend_request_id) return "/test/settings/friends";
   return "/test/wallet";
