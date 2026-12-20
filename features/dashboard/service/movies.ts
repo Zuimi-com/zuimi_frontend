@@ -15,6 +15,7 @@ export type Movie = {
   language: string | null;
   release_date: string;
   poster_image: string | null;
+  wide_image: string | null;
   movie_title_svg: string | null;
   trailer_url: string | null;
   producer: string;
@@ -91,6 +92,7 @@ export type CreateMoviePayload = {
   language?: string;
   release_date: string;
   poster_file?: File;
+  wide_image_file?: File;
   title_svg_file?: File;
   trailer_file?: File;
   producer: string;
@@ -215,6 +217,22 @@ export const useGetMovies = (enabled = true) => {
   });
 };
 
+/** Sets or replaces a saved film's wide image; a null file removes it. */
+export const useUpdateMovieWideImage = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ movieId, file }: { movieId: string; file: File | null }) => {
+      const url = `/movies/admin/movies/${movieId}/wide-image/`;
+      if (!file) return (await axiosInstance.delete<Movie>(url)).data;
+      const formData = new FormData();
+      formData.append("wide_image_file", file);
+      return (await axiosInstance.put<Movie>(url, formData)).data;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["movies"] }),
+  });
+};
+
 export const useCreateMovie = () => {
   const queryClient = useQueryClient();
 
@@ -245,6 +263,7 @@ export const useCreateMovie = () => {
       payload.actor_ids?.forEach((id) => formData.append("actor_ids", id));
 
       if (payload.poster_file) formData.append("poster_file", payload.poster_file);
+      if (payload.wide_image_file) formData.append("wide_image_file", payload.wide_image_file);
       if (payload.title_svg_file) formData.append("title_svg_file", payload.title_svg_file);
       if (payload.trailer_file) formData.append("trailer_file", payload.trailer_file);
 

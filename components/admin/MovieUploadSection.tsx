@@ -58,11 +58,12 @@ type MovieFormState = {
   rating: string;
   language: string;
   posterFile: File | null;
+  wideImageFile: File | null;
   titleSvgFile: File | null;
   trailerFile: File | null;
 };
 
-type DraftMetadata = Omit<MovieFormState, "posterFile" | "titleSvgFile" | "trailerFile">;
+type DraftMetadata = Omit<MovieFormState, "posterFile" | "wideImageFile" | "titleSvgFile" | "trailerFile">;
 
 const FILM_LANGUAGES = [
   "English", "Yoruba", "Igbo", "Hausa", "Nigerian Pidgin", "Arabic",
@@ -83,6 +84,7 @@ const initialMovieForm: MovieFormState = {
   rating: "",
   language: "English",
   posterFile: null,
+  wideImageFile: null,
   titleSvgFile: null,
   trailerFile: null,
 };
@@ -310,6 +312,7 @@ const TUTORIAL_MOVIE: Movie = {
   language: "English",
   release_date: "2026-09-30",
   poster_image: null,
+  wide_image: null,
   movie_title_svg: null,
   trailer_url: null,
   producer: "tutorial-producer",
@@ -522,11 +525,11 @@ export default function MovieUploadSection() {
 
   const handleSaveDraft = async () => {
     if (!canManage || isPlayback || createMovie.isPending || saveDraft.isPending) return;
-    const { posterFile, titleSvgFile, trailerFile, ...metadata } = movieForm;
+    const { posterFile, wideImageFile, titleSvgFile, trailerFile, ...metadata } = movieForm;
     try {
       const draft = await saveDraft.mutateAsync({ id: draftId, metadata });
       setDraftId(draft.id);
-      toast.success(posterFile || titleSvgFile || trailerFile
+      toast.success(posterFile || wideImageFile || titleSvgFile || trailerFile
         ? "Draft saved. Reattach media files when you reopen it."
         : "Draft saved privately.");
     } catch (error) {
@@ -584,6 +587,7 @@ export default function MovieUploadSection() {
         rating: movieForm.rating.trim() || undefined,
         language: movieForm.language.trim() || undefined,
         poster_file: movieForm.posterFile || undefined,
+        wide_image_file: movieForm.wideImageFile || undefined,
         title_svg_file: movieForm.titleSvgFile || undefined,
         trailer_file: movieForm.trailerFile || undefined,
       });
@@ -1110,6 +1114,18 @@ export default function MovieUploadSection() {
                   accept="image/jpeg,image/png,image/webp"
                   file={movieForm.posterFile}
                   onChange={(posterFile) => updateMovieForm({ posterFile })}
+                />
+
+                <FileUploadField
+                  disabled={isPlayback}
+                  key={`wide-${movieFileKey}`}
+                  maxMB={10}
+                  extensions={["jpg", "jpeg", "png", "webp"]}
+                  label="Wide image for desktop"
+                  help="Landscape, 1920 × 1080 works best (at least 1280 wide). Shown behind the film on large screens. JPG, PNG, or WEBP • Max 10MB"
+                  accept="image/jpeg,image/png,image/webp"
+                  file={movieForm.wideImageFile}
+                  onChange={(wideImageFile) => updateMovieForm({ wideImageFile })}
                 />
 
                 <FileUploadField
