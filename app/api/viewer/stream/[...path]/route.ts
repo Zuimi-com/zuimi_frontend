@@ -10,8 +10,10 @@ const SESSION = /^[0-9a-fA-F-]{36}$/;
 const asSeconds = (value: unknown) =>
   typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
 
+type UpstreamCall = { path: string; method?: string; payload: object; first?: UpstreamCall };
+
 /** Maps a page request to the streaming service; null when there is no such call. */
-function upstreamCall(method: string, path: string[], input: Record<string, unknown>) {
+function upstreamCall(method: string, path: string[], input: Record<string, unknown>): UpstreamCall | null {
   const [root, session, action] = path;
   if (root !== "sessions") return null;
   if (method === "POST" && path.length === 1) {
@@ -31,17 +33,19 @@ function upstreamCall(method: string, path: string[], input: Record<string, unkn
   const base = `/v1/playback/sessions/${session}`;
   const position = { position_seconds: asSeconds(input.position_seconds) };
   if (method === "POST" && action === "heartbeat") return { path: `${base}/heartbeat`, payload: position };
-  if (method === "POST" && action === "end") return { path: `${base}/end`, payload: {} };
-  if (method === "POST" && action === "progress") {
-    return {
-      path: `${base}/progress`,
-      method: "PATCH",
-      payload: {
-        ...position,
-        duration_seconds: asSeconds(input.duration_seconds),
-        completed: input.completed === true,
-      },
-    };
+  const progress = {
+    path: `${base}/progress`,
+    method: "PATCH",
+    payload: {
+      ...position,
+      duration_seconds: asSeconds(input.duration_seconds),
+      completed: input.completed === true,
+    },
+  };
+  if (method === "POST" && action === "progress") return progress;
+  // A closing tab gets one request, so the last position travels with the goodbye.
+  if (method === "POST" && action === "end") {
+    return { path: `${base}/end`, payload: {}, first: progress.payload.duration_seconds ? progress : undefined };
   }
   return null;
 }
@@ -62,13 +66,13 @@ export async function POST(request: NextRequest, context: RouteContext) {
   const userAgent = request.headers.get("user-agent");
   if (userAgent) headers["User-Agent"] = userAgent;
 
+  const send = ({ path: target, method = "POST", payload }: UpstreamCall) =>
+    fetchUrlWithViewerSession(streamUrl(target), { method, headers, body: JSON.stringify(payload) });
+
   let response: Response;
   try {
-    response = await fetchUrlWithViewerSession(streamUrl(call.path), {
-      method: call.method ?? "POST",
-      headers,
-      body: JSON.stringify(call.payload),
-    });
+    if (call.first) await send(call.first);
+    response = await send(call);
   } catch {
     return NextResponse.json({ detail: "The streaming service can't be reached right now." }, { status: 502 });
   }
