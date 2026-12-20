@@ -98,3 +98,6 @@ export const REPORT_REASONS: Record<string, string> = {
   spoiler: "Unmarked spoiler",
   unrelated: "Unrelated content",
 };
+
+export type Track = { id: string; film: { id: string; title: string; poster_image: string | null }; created_at: string };
+export const useTracks = () => usePages<Track>(["tracks"], "community/tracks");
