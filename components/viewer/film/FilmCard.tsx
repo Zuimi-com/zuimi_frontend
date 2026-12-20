@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { filmArt, filmGenres, filmLength, filmYear, tokens } from "@/lib/viewer/format";
+import { filmArt, filmGenres, filmLength, filmPrice, filmYear } from "@/lib/viewer/format";
 import type { Film } from "@/lib/viewer/types";
 
 import { Art } from "../ui";
@@ -12,7 +12,7 @@ export function FilmCard({ film, owned }: { film: Film; owned?: boolean }) {
       <span className="mt-2.5 flex items-baseline gap-2">
         <span className="grow font-semibold leading-snug break">{film.title}</span>
         <span className="whitespace-nowrap text-sm font-semibold" style={owned ? { color: "var(--good)" } : undefined}>
-          {owned ? "Owned" : tokens(film.price)}
+          {owned ? "Owned" : filmPrice(film)}
         </span>
       </span>
       <span className="mut small mt-0.5 block">{[filmGenres(film), filmYear(film)].filter(Boolean).join(" · ")}</span>

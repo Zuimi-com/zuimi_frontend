@@ -21,6 +21,9 @@ export function tokens(amount: string | number) {
   })}`;
 }
 
+export const filmPrice = (film: Film) => (Number(film.price) > 0 ? tokens(film.price) : "Free");
+export const buyLabel = (film: Film) => (Number(film.price) > 0 ? `Buy for ${tokens(film.price)}` : "Get for free");
+
 export const naira = (amount: number) =>
   `₦${amount.toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 

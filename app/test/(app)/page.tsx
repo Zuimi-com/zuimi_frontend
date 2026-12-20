@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 
 import { FilmMeta, Rail } from "@/components/viewer/film/FilmCard";
 import { Art, Loaded } from "@/components/viewer/ui";
-import { filmArt, tokens } from "@/lib/viewer/format";
+import { buyLabel, filmArt } from "@/lib/viewer/format";
 import { useFilms, useLibrary, useOwnedIds, useRecommended } from "@/lib/viewer/queries";
 import type { Film } from "@/lib/viewer/types";
 
@@ -31,7 +31,7 @@ function Hero({ films, ownedIds }: { films: Film[]; ownedIds: Set<string> }) {
               </Link>
             ) : (
               <Link className="btn main" href={`/test/films/${film.id}${owned ? "" : "?buy=1"}`}>
-                {owned ? "Open film" : `Buy for ${tokens(film.price)}`}
+                {owned ? "Open film" : buyLabel(film)}
               </Link>
             )}
             <Link className="btn glass" href={`/test/films/${film.id}`}>
