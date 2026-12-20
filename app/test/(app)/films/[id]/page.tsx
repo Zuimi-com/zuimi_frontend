@@ -13,7 +13,7 @@ import { FilmMeta, Rail } from "@/components/viewer/film/FilmCard";
 import TrailerDialog from "@/components/viewer/film/TrailerDialog";
 import { Art, Avatar, Loaded, More } from "@/components/viewer/ui";
 import { usePostsBy } from "@/lib/viewer/community";
-import { filmArt, tokens } from "@/lib/viewer/format";
+import { buyLabel, filmArt } from "@/lib/viewer/format";
 import { useFilm, useFilms, useOwnedIds } from "@/lib/viewer/queries";
 import type { Film } from "@/lib/viewer/types";
 
@@ -105,7 +105,7 @@ function FilmDetails({ film }: { film: Film }) {
                 </button>
               ) : !isOwned ? (
                 <button type="button" className="btn main" onClick={() => setBuying(true)}>
-                  {Number(film.price) > 0 ? `Buy for ${tokens(film.price)}` : "Get for free"}
+                  {buyLabel(film)}
                 </button>
               ) : film.watchable_on_web ? (
                 <Link className="btn main" href={`/test/watch/${film.id}`}>
@@ -131,16 +131,14 @@ function FilmDetails({ film }: { film: Film }) {
 
       <div className="page stack" style={{ gap: 40 }}>
         <FilmActions film={film} />
+        {film.description && (
+          <section>
+            <h2 className="h2 mb-2.5">About this film</h2>
+            <p className="break max-w-[68ch] whitespace-pre-line text-base">{film.description}</p>
+          </section>
+        )}
         <div className="two-col side">
-          <div className="grid gap-10">
-            {film.description && (
-              <section>
-                <h2 className="h2 mb-2.5">About this film</h2>
-                <p className="break max-w-[68ch] whitespace-pre-line text-base">{film.description}</p>
-              </section>
-            )}
-            <Discussion film={film} />
-          </div>
+          <Discussion film={film} />
           {people.length > 0 && (
             <section className="max-[979px]:order-first">
               <h2 className="h2 mb-2">Cast and crew</h2>
