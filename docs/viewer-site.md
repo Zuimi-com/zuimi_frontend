@@ -13,7 +13,7 @@ Signed-out visitors only reach the welcome, sign-up, sign-in and password pages.
 | Streaming service | `HLS_GATEWAY_ENABLED` | `true` |
 | Streaming service | `WEB_ALLOWED_ORIGINS` | This site's addresses, comma separated, scheme included |
 | Core API | `MEDIA_PIPELINE_AB_WATERMARKING` | `True`, then process each film again and publish it |
-| Core API | `FRONTEND_URL` or `PAYSTACK_ALLOWED_CALLBACK_DOMAINS` | Must cover this site, so Paystack can send people back |
+| Core API | `FRONTEND_URL` | This site's address, so Paystack can send people back |
 
 A film plays here only when its published version carries the invisible watermark and the
 gateway is on. Every other film says it isn't available on the web yet.
