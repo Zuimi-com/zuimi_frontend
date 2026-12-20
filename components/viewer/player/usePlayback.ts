@@ -10,7 +10,8 @@ const DEVICE_KEY = "zuimi:viewer-device-id";
 const PROGRESS_EVERY_MS = 10_000;
 /** A session that has to be replaced sooner than this is failing, not expiring. */
 const RENEW_AFTER_MS = 20_000;
-const FINISHED_WITHIN_SECONDS = 15;
+/** The same rule as the app, so both agree on where to resume. */
+const FINISHED_AT = 0.95;
 
 export type Problem = { title: string; body: string; action: "retry" | "film" };
 
@@ -86,7 +87,7 @@ export function usePlayback(filmId: string, videoRef: RefObject<HTMLVideoElement
       return {
         position_seconds: video.currentTime,
         duration_seconds: duration,
-        completed: duration > 0 && duration - video.currentTime <= FINISHED_WITHIN_SECONDS,
+        completed: duration > 0 && video.currentTime / duration >= FINISHED_AT,
       };
     };
     const fail = (next: Problem) => {
