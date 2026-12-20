@@ -1436,6 +1436,13 @@ export default function MovieUploadSection() {
                   >
                     {nextStep}
                   </p>
+                  {asset.is_streamable && !isPlayback &&
+                    !asset.manifests.some((manifest) => manifest.is_active && manifest.forensic_variants) && (
+                      <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                        Phones only. The published version has no invisible watermark, so it will not play on the
+                        website. Process it again with watermarking turned on, then publish the new version.
+                      </p>
+                    )}
                   <div className="mt-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                     <p className="text-xs text-slate-500">
                       Updated {extractDate(asset.updated_at)}
