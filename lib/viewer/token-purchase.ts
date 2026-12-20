@@ -1,5 +1,6 @@
 // Match the backend's 15.78 NGN per ZTK and two-decimal token precision.
 const TOKEN_PRICE_KOBO = 1578;
+export const TOKEN_PRICE_NAIRA = TOKEN_PRICE_KOBO / 100;
 export type PurchaseEntry = { unit: "naira" | "tokens"; value: string };
 
 export function sanitizePurchaseInput(value: string): string {
