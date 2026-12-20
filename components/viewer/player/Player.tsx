@@ -77,7 +77,9 @@ export default function Player({ film, bar }: { film: Film; bar: ReactNode }) {
   const shortcuts = useRef<(event: KeyboardEvent) => void>(() => undefined);
   shortcuts.current = (event) => {
     const target = event.target as HTMLElement;
-    if (event.ctrlKey || event.metaKey || event.altKey || target.closest("input, textarea, select, dialog")) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || target.closest("input:not([type=range]), textarea, select, dialog")) return;
+    // The seek and volume bars move with the arrow keys themselves.
+    if (event.key.startsWith("Arrow") && target.matches("input")) return;
     const onButton = Boolean(target.closest("button, a"));
     const actions: Record<string, () => void> = {
       k: toggle,
