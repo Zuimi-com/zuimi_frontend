@@ -68,10 +68,9 @@ export default function ViewerRoot({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     await auth("logout");
-    client.clear();
-    router.replace("/test/welcome");
-    router.refresh();
-  }, [client, router]);
+    // A full page load leaves nothing of this account in memory, and no late request to bounce the next page.
+    window.location.replace("/test/welcome");
+  }, []);
 
   const resetData = useCallback(() => client.clear(), [client]);
   const value = useMemo(() => ({ theme, setTheme, signOut, resetData }), [theme, setTheme, signOut, resetData]);
