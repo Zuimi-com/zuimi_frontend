@@ -1,0 +1,36 @@
+/* Scoped to the public cinema and viewer. Admin and creator pages keep their own type. */
+@font-face {
+  font-family: "DM Sans";
+  src: url("/cinema/fonts/DMSans_400Regular.ttf");
+  font-display: swap;
+}
+@font-face {
+  font-family: "DM Sans";
+  src: url("/cinema/fonts/DMSans_700Bold.ttf");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Bodoni Moda";
+  src: url("/cinema/fonts/BodoniModa_400Regular_Italic.ttf");
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("/cinema/fonts/BarlowCondensed_700Bold.ttf");
+  font-weight: 700;
+  font-display: swap;
+}
+
+.cinema, .zv {
+  --gold: #ffba5b;
+  --gutter: clamp(25px, 5.35vw, 120px);
+  --ease-film: cubic-bezier(.18, .72, .18, 1);
+  font-family: "DM Sans", var(--font-inter), sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (max-width: 640px) {
+  .cinema, .zv { --gutter: 5vw; }
+}

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, Noto_Sans } from "next/font/google";
 import "./globals.css";
+import "./cinema.css";
 import Providers from "@/components/query-provider";
 
 const inter = Inter({
