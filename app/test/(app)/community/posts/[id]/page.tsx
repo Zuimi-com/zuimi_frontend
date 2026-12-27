@@ -28,7 +28,7 @@ function PostDetails({ post }: { post: Post }) {
       {shown?.title && <h1 className="headline break mb-4 mt-3.5">{shown.title}</h1>}
       <div className="mt-2 flex items-center gap-3">
         <AuthorLine author={post.author} when={post.created_at} />
-        <ContentMenu editable={!post.is_repost} author={post.author} target={target} onRemoved={() => router.replace("/test/community")} />
+        <ContentMenu post={post} onRemoved={() => router.replace("/test/community")} />
       </div>
       {shown ? (
         <>

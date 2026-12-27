@@ -354,6 +354,34 @@ test("Quoting my own post keeps the original linked even if I already reposted i
   await fits(page);
 });
 
+test("My own post menu opens the composer directly on cards and post details", async t => {
+  const post = { ...myPost, spoiler: true, source: { kind: "comment", ...originalComment } };
+  const page = await community(t, [post]);
+  await page.route("**/backend/community/posts/entry", route => route.fulfill({ json: post }));
+  const writes = await interceptShares(page, "post/entry");
+  const dialog = page.getByRole("dialog");
+  const openQuote = async () => {
+    await page.getByRole("button", { name: "Options for this post" }).click();
+    await dialog.getByRole("button", { name: "Edit post" }).waitFor();
+    await dialog.getByRole("button", { name: "Quote post" }).click();
+    await dialog.getByText(myPost.body).waitFor();
+  };
+  await openQuote();
+  await dialog.getByLabel("Your thoughts").fill("Discard this");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  assert.deepEqual(writes, []);
+  await page.getByRole("link", { name: /My first impression/ }).click();
+  await page.waitForURL("**/community/posts/entry");
+  await openQuote();
+  assert.equal(await dialog.getByLabel("Your thoughts").inputValue(), "");
+  assert.equal(await dialog.getByLabel("Includes a spoiler from the original").isDisabled(), true);
+  await dialog.getByLabel("Your thoughts").fill("Another thought");
+  await dialog.getByRole("button", { name: "Post quote" }).click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.deepEqual(writes, [{ method: "POST", body: { body: "Another thought", spoiler: true } }]);
+  await fits(page);
+});
+
 test("A quoted reply targets the comment itself and a failed quote retains its draft", async t => {
   const page = await community(t);
   const writes = await interceptShares(page, "comment/reply");
