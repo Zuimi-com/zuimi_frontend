@@ -36,3 +36,14 @@ test("Public posters wrap, and the cinema entry still leads through sign-in", as
   await page.getByRole("link", { name: "Explore films" }).click();
   await page.waitForURL("**/test/welcome", { timeout: 60000 });
 });
+
+test("The welcome screen preserves film deep links for both account paths", async (t) => {
+  const page = await open(t, 320);
+  const path = "/test/films/sample?buy=1";
+  await page.goto(path);
+  for (const [name, route] of [["Sign in", "sign-in"], ["Create account", "sign-up"]]) {
+    const href = await page.getByRole("link", { name, exact: true }).getAttribute("href");
+    assert.equal(href, "/test/" + route + "?next=" + encodeURIComponent(path));
+  }
+  await fits(page);
+});

@@ -163,3 +163,13 @@ body:has(.zv[data-theme="light"]) { background: #f5f7fb; }
 .zv .spin { animation: zv-spin 1s linear infinite; }
 @keyframes zv-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .zv .spin { animation-duration: 3s; } .zv * { scroll-behavior: auto; } }
+
+.zv .welcome-film .art img { object-position: 68% 25%; }
+.zv .welcome-film .display { font-size: clamp(40px, 6vw, 110px); letter-spacing: -.06em; }
+.zv .welcome-film em { font: italic 400 1em "Bodoni Moda", serif; color: #ffce8c; }
+.zv .welcome-film .btn { border-radius: 100px; }
+.zv .welcome-film .btn.main:not(:disabled) { background: var(--gold); color: #130e07; }
+@media (max-width: 700px) {
+  .zv .welcome-film .text { padding-top: 33svh; }
+  .zv .welcome-film > .shade { background: linear-gradient(#0006, transparent 20%, #0009 48%, #000 98%); }
+}
