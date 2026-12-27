@@ -8,10 +8,11 @@ import toast from "react-hot-toast";
 import { errorText } from "@/lib/viewer/api";
 import { REPORT_REASONS, useCommunityActions } from "@/lib/viewer/community";
 import { useWallet } from "@/lib/viewer/queries";
-import type { Author, Target } from "@/lib/viewer/types";
+import type { Author, Post, Target } from "@/lib/viewer/types";
 
 import { Dialog, FormError } from "../ui";
 import { FormProblem, useForm } from "../useForm";
+import { QuotePostDialog } from "./RepostButton";
 
 function ReportForm({ target, onDone }: { target: Target; onDone: () => void }) {
   const { report } = useCommunityActions();
@@ -46,22 +47,21 @@ function ReportForm({ target, onDone }: { target: Target; onDone: () => void }) 
   );
 }
 
+type MenuProps = { onRemoved?: () => void } & (
+  | { post: Post }
+  | { author: Author; target?: Target }
+);
+
 /** Options for a post, a comment or a person. */
-export default function ContentMenu({
-  editable = true,
-  author,
-  target,
-  onRemoved,
-}: {
-  author: Author;
-  editable?: boolean;
-  target?: Target;
-  onRemoved?: () => void;
-}) {
+export default function ContentMenu(props: MenuProps) {
+  const { onRemoved } = props;
+  const author = "post" in props ? props.post.author : props.author;
+  const target: Target | undefined = "post" in props ? { kind: "post", id: props.post.id } : props.target;
+  const original = "post" in props && !props.post.is_repost ? props.post : null;
   const router = useRouter();
   const mine = useWallet().data?.user === author.id;
   const { remove, block } = useCommunityActions();
-  const [open, setOpen] = useState<"menu" | "report" | "delete" | "block" | null>(null);
+  const [open, setOpen] = useState<"menu" | "quote" | "report" | "delete" | "block" | null>(null);
   const close = () => setOpen(null);
   const noun = target?.kind === "comment" ? "comment" : "post";
 
@@ -88,10 +88,15 @@ export default function ContentMenu({
         <Dialog title="Options" onClose={close}>
           {mine ? (
             <>
-              {editable && target?.kind === "post" && (
-                <button type="button" className={option} onClick={() => router.push(`/test/community/write?post=${target.id}`)}>
-                  Edit post
-                </button>
+              {original && (
+                <>
+                  <button type="button" className={option} onClick={() => setOpen("quote")}>
+                    Quote post
+                  </button>
+                  <button type="button" className={option} onClick={() => router.push(`/test/community/write?post=${original.id}`)}>
+                    Edit post
+                  </button>
+                </>
               )}
               <button type="button" className={option} style={{ color: "var(--bad)" }} onClick={() => setOpen("delete")}>
                 Delete {noun}
@@ -111,6 +116,7 @@ export default function ContentMenu({
           )}
         </Dialog>
       )}
+      {open === "quote" && mine && original && <QuotePostDialog post={original} onClose={close} />}
       {open === "report" && target && (
         <Dialog title={`Report this ${noun}`} onClose={close}>
           <ReportForm target={target} onDone={close} />

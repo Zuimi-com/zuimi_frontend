@@ -85,7 +85,7 @@ export function PostCard({ post, showFilm = true }: { post: Post; showFilm?: boo
     <article className="panel">
       <div className="flex items-center gap-3">
         <AuthorLine author={post.author} when={post.created_at} />
-        <ContentMenu editable={!post.is_repost} author={post.author} target={{ kind: "post", id: post.id }} />
+        <ContentMenu post={post} />
       </div>
       <Link href={`/test/community/posts/${post.id}`} className="mt-2.5 block">
         {post.source && (

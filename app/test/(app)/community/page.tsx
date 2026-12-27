@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 
-import { PostCard } from "@/components/viewer/community/parts";
+import { personLink, PostCard } from "@/components/viewer/community/parts";
 import { Art, Loaded, More } from "@/components/viewer/ui";
 import { useFeed, useTracks } from "@/lib/viewer/community";
 import { filmArt } from "@/lib/viewer/format";
-import { useFilms } from "@/lib/viewer/queries";
+import { useFilms, useWallet } from "@/lib/viewer/queries";
 
 export default function CommunityPage() {
   const feed = useFeed();
+  const myId = useWallet().data?.user;
   const tracks = useTracks();
   const films = useFilms().data ?? [];
   const artOf = (id: string, poster: string | null) => {
@@ -23,9 +24,12 @@ export default function CommunityPage() {
           <h1 className="headline">Cinema, in conversation.</h1>
           <p className="mut mt-2 max-w-[480px]">Discover a film through someone else’s eyes. Add your own perspective.</p>
         </div>
-        <Link className="btn main" href="/test/community/write">
-          Write a post
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          {myId && <Link className="btn" href={personLink(myId)}>My posts</Link>}
+          <Link className="btn main" href="/test/community/write">
+            Write a post
+          </Link>
+        </div>
       </div>
       <div className="two-col side">
         <div className="min-w-0">
