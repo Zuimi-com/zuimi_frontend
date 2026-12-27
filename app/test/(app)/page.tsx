@@ -1,9 +1,9 @@
 "use client";
 
-import Spotlight from "@/components/viewer/home/Spotlight";
 import { useMemo } from "react";
 
-import { Rail } from "@/components/viewer/film/FilmCard";
+import { PosterShelf } from "@/components/viewer/home/Shelf";
+import Spotlight from "@/components/viewer/home/Spotlight";
 import { Loaded } from "@/components/viewer/ui";
 import { useFilms, useLibrary, useOwnedIds, useRecommended } from "@/lib/viewer/queries";
 import type { Film } from "@/lib/viewer/types";
@@ -13,7 +13,7 @@ const HERO_FILMS = 4;
 function Rails({ films }: { films: Film[] }) {
   const { ids } = useOwnedIds();
   const { savedIds } = useLibrary();
-  const recommended = useRecommended().data ?? films;
+  const recommended = useRecommended().data ?? [];
 
   const genres = useMemo(() => {
     const groups = new Map<string, Film[]>();
@@ -28,13 +28,15 @@ function Rails({ films }: { films: Film[] }) {
   return (
     <>
       <Spotlight films={(recommended.length ? recommended : films).slice(0, HERO_FILMS)} />
-      <div className="pb-[var(--gap)] pt-7">
-        <Rail title="My Movies" films={films.filter((film) => ids.has(film.id))} ownedIds={ids} />
-        <Rail title="Recommended for you" films={recommended.slice(0, 12)} ownedIds={ids} />
-        <Rail title="New on Zuimi" films={newest} ownedIds={ids} />
-        <Rail title="Your favourites" films={films.filter((film) => savedIds.has(film.id))} ownedIds={ids} />
+      <div className="pb-[var(--gap)]">
+        <PosterShelf title="My Movies" films={films.filter((film) => ids.has(film.id))} ownedIds={ids} />
+        <PosterShelf title="New on Zuimi" films={newest} ownedIds={ids} />
+        <PosterShelf title="Your favourites" films={films.filter((film) => savedIds.has(film.id))} ownedIds={ids} />
+        {recommended.some(film => !newest.some(item => item.id === film.id)) && (
+          <PosterShelf title="Recommended for you" films={recommended.slice(0, 12)} ownedIds={ids} />
+        )}
         {genres.map(([name, items]) => (
-          <Rail key={name} title={name} films={items.slice(0, 12)} ownedIds={ids} />
+          <PosterShelf key={name} title={name} films={items.slice(0, 12)} ownedIds={ids} />
         ))}
       </div>
     </>

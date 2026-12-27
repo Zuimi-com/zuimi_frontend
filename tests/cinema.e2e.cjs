@@ -120,7 +120,7 @@ test("Reduced motion disables rotation while manual selection and pause still wo
   await select.waitFor();
   assert.equal(await page.locator(".reel-time").count(), 0);
   await select.press("ArrowLeft");
-  await page.getByRole("heading", { name: "Night Bus" }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "Night Bus" }).waitFor();
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.getByRole("button", { name: "Pause slideshow" }).click();
   await page.getByRole("button", { name: "Play slideshow" }).waitFor();
@@ -147,4 +147,15 @@ test("Saving and removing a featured film updates favourites using the library A
   await hero.getByRole("button", { name: "Remove The Weaver from favourites" }).click();
   await add.waitFor();
   assert.deepEqual(methods, ["PUT", "DELETE"]);
+});
+
+test("Poster shelves scroll to more films and distinguish purchases from free titles", async t => {
+  const films = Array.from({ length: 8 }, (_, i) => film(String(i), { title: "Film " + i, price: "0" }));
+  const page = await viewer(t, films, ["0"]);
+  const shelf = page.getByRole("region", { name: "New on Zuimi" });
+  await shelf.getByText("Owned").waitFor();
+  assert.equal(await shelf.getByText("Free").count(), 7);
+  await shelf.getByRole("button", { name: "Next in New on Zuimi" }).click();
+  await page.waitForFunction(() => [...document.querySelectorAll(".strip")].some(row => row.scrollLeft > 0));
+  await fits(page);
 });
