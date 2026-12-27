@@ -42,12 +42,12 @@
   width: fit-content;
   margin: 14px 0 20px;
   font-size: clamp(66px, 8vw, 164px);
-  letter-spacing: -.05em;
+  letter-spacing: -.025em;
   line-height: .99;
   overflow-wrap: anywhere;
   text-shadow: 0 6px 36px #0004;
 }
-.spotlight .marquee.gold { color: #f8cc81; font-family: Georgia, serif; }
+.spotlight .marquee.gold { color: #f8cc81; font-family: Georgia, serif; text-transform: uppercase; }
 .spotlight .marquee.tall { font-family: "Barlow Condensed", sans-serif; text-transform: uppercase; letter-spacing: -.02em; }
 .zv .marquee.lyric { font: italic 400 clamp(58px, 7vw, 130px)/1.1 "Bodoni Moda", serif; }
 .zv .spotlight .marquee.long { font-size: clamp(38px, 4.4vw, 78px); }
@@ -104,7 +104,7 @@
   .zv .spotlight { flex-direction: column; align-items: stretch; justify-content: flex-end; padding-block: clamp(180px, 28svh, 350px) 22px; }
   .spotlight .billing { width: 100%; }
   .spotlight .backdrops::after { background: linear-gradient(transparent 14%, #06080c99 41%, #06080cfa 78%, var(--bg)); }
-  .zv .backdrops .art img { height: 80%; object-position: 65% 24%; }
+  .zv .backdrops .art img { height: 80%; object-position: 48% 24%; }
   .zv .spotlight .marquee { font-size: min(14vw, 84px); margin: 10px 0 16px; }
   .zv .spotlight .marquee.long { font-size: 9vw; }
   .spotlight .synopsis p { font-size: 14px; line-height: 1.5; }
@@ -143,4 +143,8 @@
 }
 @media (max-width: 370px) {
   .spotlight .tickets > * { padding-inline: 9px; }
+}
+@media (min-width: 980px) {
+  .zv .backdrops .art { left: 12%; mask-image: linear-gradient(90deg, transparent, black 30%); }
+  .spotlight .synopsis p { max-width: 27em; }
 }

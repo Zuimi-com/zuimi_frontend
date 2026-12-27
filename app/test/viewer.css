@@ -164,7 +164,7 @@ body:has(.zv[data-theme="light"]) { background: #f5f7fb; }
 @keyframes zv-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .zv .spin { animation-duration: 3s; } .zv * { scroll-behavior: auto; } }
 
-.zv .welcome-film .art img { object-position: 68% 25%; }
+.zv .welcome-film .art img { object-position: 48% 25%; }
 .zv .welcome-film .display { font-size: clamp(40px, 6vw, 110px); letter-spacing: -.06em; }
 .zv .welcome-film em { font: italic 400 1em "Bodoni Moda", serif; color: #ffce8c; }
 .zv .welcome-film .btn { border-radius: 100px; }
@@ -195,9 +195,9 @@ body:has(.zv[data-theme="light"]) { background: #f5f7fb; }
   height: 2px;
   background: var(--gold);
 }
-.zv .topbar .balance { border-radius: 99px; border-color: #8887; }
-.zv .balance svg, .zv[data-theme="dark"] .tabs a[aria-current] { color: var(--gold); }
-.zv[data-theme="light"] .balance svg { color: inherit; }
+.zv .topbar .wallet-pill { border-radius: 99px; border-color: #8887; background: #8881; }
+.zv .wallet-pill svg, .zv[data-theme="dark"] .tabs a[aria-current] { color: var(--gold); }
+.zv[data-theme="light"] .wallet-pill svg { color: inherit; }
 .zv .topbar .dot { background: var(--gold); }
 @media (min-width: 1160px) {
   .zv .topbar > a img { width: 122px; }
@@ -207,13 +207,18 @@ body:has(.zv[data-theme="light"]) { background: #f5f7fb; }
   .zv { --header-height: 66px; }
   .zv .topbar { gap: 6px; padding-inline: var(--gutter); }
   .zv .topbar > a img { width: min(22vw, 100px); }
-  .zv .topbar .balance { padding: 0 10px; min-height: 36px; font-size: 13px; gap: 4px; }
-  .zv .topbar .balance svg { width: 14px; }
+  .zv .topbar .wallet-pill { padding: 0 10px; min-height: 36px; font-size: 13px; gap: 4px; }
+  .zv .topbar .wallet-pill svg { width: 14px; }
   .zv .tabs { background: color-mix(in srgb, var(--bar) 90%, transparent); backdrop-filter: blur(18px); }
 }
 @media (max-width: 400px) {
-  .zv .topbar .balance svg { display: none; }
+  .zv .topbar .wallet-pill svg { display: none; }
   .zv .topbar .icon { width: 38px; }
-  .zv .topbar .balance { max-width: 27vw; overflow: hidden; padding: 0 6px; font-size: 12px; }
+  .zv .topbar .wallet-pill { max-width: 27vw; overflow: hidden; padding: 0 6px; font-size: 12px; }
   .zv .tabs a { font-size: 11px; }
+}
+
+@keyframes viewer-enter { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .zv .page, .zv .hero > .text { animation: viewer-enter .35s var(--ease-film); }
 }

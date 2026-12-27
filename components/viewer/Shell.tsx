@@ -98,7 +98,7 @@ export default function Shell({ children }: { children: ReactNode }) {
     </Link>
   );
   const balance = wallet && (
-    <Link href="/test/wallet" className="btn sm num balance" aria-label={`Wallet, ${tokens(wallet.balance)}`}>
+    <Link href="/test/wallet" className="btn sm num wallet-pill" aria-label={`Wallet, ${tokens(wallet.balance)}`}>
       <Wallet size={16} />{tokens(wallet.balance)}
     </Link>
   );

@@ -92,7 +92,7 @@ function film(id, overrides = {}) {
   };
 }
 
-test("Spotlight respects ownership, confirms a purchase and handles unavailable streams", async t => {
+test("Spotlight respects ownership, requests confirmation and handles unavailable streams", async t => {
   const page = await viewer(t, [
     film("one", { trailer_url: "/missing-trailer.mp4" }),
     film("two", { title: "Second" }),
@@ -198,4 +198,17 @@ test("The community feature excludes spoilers even when featured", async t => {
   const link = page.getByRole("link", { name: "Join the conversation" });
   assert.equal(await link.getAttribute("href"), "/test/community/posts/3");
   assert.equal(await page.getByText(/^Hidden/).count(), 0);
+});
+
+test("Automatic rotation advances, then pauses during a purchase", async t => {
+  const page = await viewer(t, [film("a"), film("b", { title: "Night Bus" })]);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const hero = page.getByRole("region", { name: "Featured films" });
+  await hero.locator(".reel-time").waitFor();
+  await page.waitForFunction(() => document.querySelector(".spotlight")?.dataset.playing === "true");
+  await hero.locator(".reel-time").evaluate(el => el.getAnimations()[0].finish());
+  await hero.getByRole("heading", { name: "Night Bus" }).waitFor();
+  await hero.getByText("Buy for Ƶ45").click();
+  await page.getByRole("dialog").waitFor();
+  assert.equal(await hero.getAttribute("data-playing"), "false");
 });
