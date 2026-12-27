@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import ContentMenu, { reportFailure } from "@/components/viewer/community/ContentMenu";
 import { AuthorLine, LikeButton } from "@/components/viewer/community/parts";
+import SourceCard from "@/components/viewer/community/SourceCard";
 import Thread from "@/components/viewer/community/Thread";
 import { shareLink } from "@/components/viewer/share";
 import { Art, Loaded } from "@/components/viewer/ui";
@@ -26,10 +27,14 @@ function PostDetails({ post }: { post: Post }) {
       {shown?.title && <h1 className="headline break mb-4 mt-3.5">{shown.title}</h1>}
       <div className="mt-2 flex items-center gap-3">
         <AuthorLine author={post.author} when={post.created_at} />
-        <ContentMenu author={post.author} target={target} onRemoved={() => router.replace("/test/community")} />
+        <ContentMenu editable={!post.is_repost} author={post.author} target={target} onRemoved={() => router.replace("/test/community")} />
       </div>
       {shown ? (
-        <p className="break my-5 whitespace-pre-line text-lg leading-relaxed">{shown.body}</p>
+        <>
+          {shown.source && <p className="mut mt-4 text-sm">{shown.is_repost ? "Reposted" : "Quoted"}</p>}
+          {!shown.is_repost && <p className="break my-5 whitespace-pre-line text-lg leading-relaxed">{shown.body}</p>}
+          {shown.source && <SourceCard film={shown.film} source={shown.source} />}
+        </>
       ) : (
         <div className="note my-5">
           <b>This post contains spoilers for {post.film.title}.</b>

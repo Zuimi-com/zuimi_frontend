@@ -57,7 +57,7 @@ function CommentForm({ place, parent, onDone }: { place: Place; parent?: Comment
   );
 }
 
-function CommentItem({ comment, place }: { comment: Comment; place: Place }) {
+export function CommentItem({ comment, place }: { comment: Comment; place: Place }) {
   const [shown, setShown] = useState<string | null>(null);
   const [replying, setReplying] = useState(false);
   const [open, setOpen] = useState(false);

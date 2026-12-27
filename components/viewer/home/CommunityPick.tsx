@@ -11,7 +11,7 @@ import type { Film } from "@/lib/viewer/types";
 export default function CommunityPick({ films }: { films: Film[] }) {
   const { items } = useFeed();
   const eligible = items.filter(post =>
-    !post.spoiler && !post.concealed && (post.title || post.body) && films.some(film => film.id === post.film.id),
+    !post.is_repost && !post.spoiler && !post.concealed && (post.title || post.body) && films.some(film => film.id === post.film.id),
   );
   const post = eligible.find(item => item.featured) ?? eligible[0];
   if (!post) return null;

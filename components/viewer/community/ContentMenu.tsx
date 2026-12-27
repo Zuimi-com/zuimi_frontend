@@ -48,11 +48,13 @@ function ReportForm({ target, onDone }: { target: Target; onDone: () => void }) 
 
 /** Options for a post, a comment or a person. */
 export default function ContentMenu({
+  editable = true,
   author,
   target,
   onRemoved,
 }: {
   author: Author;
+  editable?: boolean;
   target?: Target;
   onRemoved?: () => void;
 }) {
@@ -86,7 +88,7 @@ export default function ContentMenu({
         <Dialog title="Options" onClose={close}>
           {mine ? (
             <>
-              {target?.kind === "post" && (
+              {editable && target?.kind === "post" && (
                 <button type="button" className={option} onClick={() => router.push(`/test/community/write?post=${target.id}`)}>
                   Edit post
                 </button>

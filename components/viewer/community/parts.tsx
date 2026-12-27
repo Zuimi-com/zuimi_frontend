@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, Heart, MessageSquare } from "lucide-react";
+import { BadgeCheck, Heart, MessageSquare, Repeat2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -9,6 +9,7 @@ import { timeAgo } from "@/lib/viewer/format";
 import type { Author, Post, Target } from "@/lib/viewer/types";
 
 import { Avatar } from "../ui";
+import SourceCard from "./SourceCard";
 import ContentMenu, { reportFailure } from "./ContentMenu";
 
 const ROLE_LABELS: Record<string, string> = {
@@ -83,21 +84,27 @@ export function PostCard({ post, showFilm = true }: { post: Post; showFilm?: boo
     <article className="panel">
       <div className="flex items-center gap-3">
         <AuthorLine author={post.author} when={post.created_at} />
-        <ContentMenu author={post.author} target={{ kind: "post", id: post.id }} />
+        <ContentMenu editable={!post.is_repost} author={post.author} target={{ kind: "post", id: post.id }} />
       </div>
       <Link href={`/test/community/posts/${post.id}`} className="mt-2.5 block">
+        {post.source && (
+          <span className="mut mb-1 flex items-center gap-2 text-sm">
+            <Repeat2 size={16} />{post.is_repost ? "Reposted" : "Quoted"}
+          </span>
+        )}
         {post.concealed ? (
           <>
             <span className="block text-[19px] font-bold leading-snug">Spoilers for {post.film.title}</span>
             <span className="mut mt-1.5 block">Open the post to read it.</span>
           </>
-        ) : (
+        ) : post.is_repost ? null : (
           <>
             {post.title && <span className="break block text-[19px] font-bold leading-snug">{post.title}</span>}
             <span className="mut break mt-1.5 line-clamp-3">{post.body}</span>
           </>
         )}
       </Link>
+      {post.source && !post.concealed && <SourceCard film={post.film} source={post.source} />}
       <div className="-mb-2 -ml-3 mt-2.5 flex flex-wrap items-center gap-0.5">
         <LikeButton target={{ kind: "post", id: post.id }} liked={post.liked} count={post.reaction_count} />
         <Link href={`/test/community/posts/${post.id}`} className="btn sm quiet num" aria-label={`Comments, ${post.reply_count}`}>

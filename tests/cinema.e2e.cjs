@@ -247,3 +247,41 @@ test("Only confirmation sends a purchase and refreshes the featured action", asy
   await hero.getByText("Watch now").waitFor();
   assert.deepEqual(purchases, [{ movie: "a" }]);
 });
+
+const writer = { id: "writer", display_name: "Bola" };
+const sharedFilm = film("movie");
+const sharedPost = {
+  id: "entry", film: sharedFilm, author: writer, body: "My take", created_at: "2026-01-05T00:00:00Z",
+  reaction_count: 0, reply_count: 0, liked: false, spoiler: false, concealed: false,
+};
+const originalComment = {
+  id: "reply", author: { id: "ada", display_name: "Ada" }, film: "movie", post: "entry",
+  created_at: sharedPost.created_at, body: "I loved the costumes", reply_count: 0, depth: 1, reaction_count: 0,
+};
+
+async function community(t, posts = [sharedPost]) {
+  const page = await viewer(t, [sharedFilm], [], posts);
+  const mock = (path, json) => page.route("**/backend/" + path, route => route.fulfill({ json }));
+  await mock("community/tracks*", { results: [], next: null });
+  await mock("community/comments/reply", originalComment);
+  await mock("community/posts/entry", sharedPost);
+  await mock("community/comments?*", { results: [originalComment], next: null });
+  await mock("movies/movie", sharedFilm);
+  await mock("community/posts?*", { results: posts, next: null });
+  await page.goto("/test/community", { timeout: 60000 });
+  return page;
+}
+
+test("A quoted reply keeps its author, opens the exact comment and hides inaccessible originals", async t => {
+  const page = await community(t, [
+    { ...sharedPost, source: { kind: "comment", ...originalComment } },
+    { ...sharedPost, id: "gone", is_repost: true, source: { unavailable: true }, body: "Reposted a comment." },
+  ]);
+  await page.getByText("The original is no longer available.").waitFor();
+  assert.equal(await page.getByText("Reposted a comment.").count(), 0);
+  await page.getByRole("link", { name: /Ada.*costumes/ }).click();
+  await page.waitForURL("**/community/comments/reply");
+  const link = page.getByRole("link", { name: "Open full discussion" });
+  assert.equal(await link.getAttribute("href"), "/test/community/posts/entry");
+  await fits(page);
+});
