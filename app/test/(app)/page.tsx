@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 
+import ContinueWatching from "@/components/viewer/home/ContinueWatching";
 import { PosterShelf } from "@/components/viewer/home/Shelf";
 import Spotlight from "@/components/viewer/home/Spotlight";
 import { Loaded } from "@/components/viewer/ui";
@@ -29,6 +30,7 @@ function Rails({ films }: { films: Film[] }) {
     <>
       <Spotlight films={(recommended.length ? recommended : films).slice(0, HERO_FILMS)} />
       <div className="pb-[var(--gap)]">
+        <ContinueWatching films={films} ownedIds={ids} />
         <PosterShelf title="My Movies" films={films.filter((film) => ids.has(film.id))} ownedIds={ids} />
         <PosterShelf title="New on Zuimi" films={newest} ownedIds={ids} />
         <PosterShelf title="Your favourites" films={films.filter((film) => savedIds.has(film.id))} ownedIds={ids} />

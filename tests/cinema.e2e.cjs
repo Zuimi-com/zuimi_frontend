@@ -159,3 +159,18 @@ test("Poster shelves scroll to more films and distinguish purchases from free ti
   await page.waitForFunction(() => [...document.querySelectorAll(".strip")].some(row => row.scrollLeft > 0));
   await fits(page);
 });
+
+test("Continue watching shows only unfinished, owned, web-playable titles", async t => {
+  const page = await viewer(t, [
+    film("a"), film("b", { watchable_on_web: false }), film("c"), film("d"),
+  ], ["a", "b", "d"]);
+  await page.evaluate(() => {
+    localStorage.setItem("zuimi:recent:viewer", JSON.stringify(["a", "b", "c", "d"].map(id =>
+      ({ id, duration: 600, seconds: id === "d" ? 595 : 240 }))));
+  });
+  await page.reload();
+  const shelf = page.getByRole("region", { name: "Continue watching" });
+  const resume = shelf.getByRole("link", { name: "Resume The Weaver, 6 min left" });
+  assert.equal(await resume.getAttribute("href"), "/test/watch/a");
+  assert.equal(await shelf.getByRole("link").count(), 1);
+});

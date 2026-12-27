@@ -56,3 +56,20 @@
   .zv dialog[open] { animation: enter-dialog .32s var(--ease-film); }
   @keyframes enter-dialog { from { opacity: 0; transform: translateY(14px); } }
 }
+
+.zv .resume-card { aspect-ratio: 16/9; color: white; border-radius: 10px; overflow: hidden; }
+.zv .resume-card .art { position: absolute; inset: 0; }
+.resume-card .resume-caption {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  padding: 6% 6% 8%;
+  gap: 12px;
+  background: linear-gradient(transparent 24%, #000e);
+  font-size: 13px;
+}
+.resume-card h3 { font-size: 16px; }
+.resume-card svg { flex: none; border: 1px solid #fffb; border-radius: 50%; padding: 9px; align-self: flex-end; }
+.resume-card .elapsed { position: absolute; inset: auto 6% 5%; height: 3px; background: #fff6; }
+.resume-card .elapsed div { background: var(--gold); height: 100%; }
