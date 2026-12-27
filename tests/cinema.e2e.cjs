@@ -348,3 +348,24 @@ test("A quoted reply targets the comment itself and a failed quote retains its d
   assert.equal(await dialog.getByLabel("Your thoughts").inputValue(), "Same here");
   await fits(page);
 });
+
+test("The spotlight quote composer keeps the selected film while typing and film details support repost", async t => {
+  const page = await community(t);
+  const writes = await interceptShares(page, "film/movie");
+  await page.goto("/test");
+  const hero = page.getByRole("region", { name: "Featured films" });
+  await hero.getByRole("button", { name: "Repost or quote film" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Quote" }).click();
+  await dialog.getByText("The Weaver").waitFor();
+  await dialog.getByLabel("Your thoughts").fill("A film worth seeing.");
+  await dialog.getByRole("button", { name: "Post quote" }).click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.deepEqual(writes[0], { method: "POST", body: { body: "A film worth seeing.", spoiler: false } });
+  await page.goto("/test/films/movie");
+  await page.getByRole("button", { name: "Repost or quote film" }).first().click();
+  await dialog.getByRole("button", { name: "Repost", exact: true }).click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.equal(writes[1].method, "PUT");
+  await fits(page);
+});

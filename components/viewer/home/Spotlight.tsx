@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 
 import BuyDialog from "@/components/viewer/film/BuyDialog";
 import { FilmMeta } from "@/components/viewer/film/FilmCard";
+import ShareFilm from "@/components/viewer/film/ShareFilm";
 import SaveFilm from "@/components/viewer/film/SaveFilm";
 import TrailerDialog from "@/components/viewer/film/TrailerDialog";
 import { Art } from "@/components/viewer/ui";
@@ -32,6 +33,7 @@ export default function Spotlight({ films }: { films: Film[] }) {
   const film = films.find(item => item.id === selected) ?? films[0];
   const root = useRef<HTMLElement>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
+  const [sharing, setSharing] = useState(false);
   const [paused, pause] = useState(false);
   const [visible, setVisible] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -56,7 +58,7 @@ export default function Spotlight({ films }: { films: Film[] }) {
     const index = films.indexOf(film);
     select(films[(index + by + films.length) % films.length].id);
   };
-  const playing = visible && !hidden && !paused && !dialog && !reduced;
+  const playing = visible && !hidden && !paused && !sharing && !dialog && !reduced;
   const owned = ownership.ids.has(film.id);
   const detail = `/test/films/${film.id}`;
 
@@ -68,6 +70,7 @@ export default function Spotlight({ films }: { films: Film[] }) {
         aria-label="Featured films"
         data-playing={playing}
         onKeyDown={event => {
+          if (sharing) return;
           if (event.key === "ArrowRight") advance(1);
           if (event.key === "ArrowLeft") advance(-1);
         }}
@@ -75,7 +78,7 @@ export default function Spotlight({ films }: { films: Film[] }) {
           start.current = touches.length === 1 ? { x: touches[0].clientX, y: touches[0].clientY } : null;
         }}
         onTouchEnd={({ changedTouches }) => {
-          if (!start.current) return;
+          if (sharing || !start.current) return;
           const dx = changedTouches[0].clientX - start.current.x;
           const dy = changedTouches[0].clientY - start.current.y;
           start.current = null;
@@ -105,13 +108,14 @@ export default function Spotlight({ films }: { films: Film[] }) {
               </button>
             )}
             {film.trailer_url ? (
-              <button type="button" onClick={() => show({ kind: "trailer", film })}>
-                <Play fill="currentColor" />Watch trailer
+              <button type="button" aria-label="Watch trailer" onClick={() => show({ kind: "trailer", film })}>
+                <Play fill="currentColor" /><span className="trailer-label">Watch trailer</span><span className="short-label">Trailer</span>
               </button>
             ) : (
               <Link href={detail}><Info />Details</Link>
             )}
             <SaveFilm key={film.id} film={film} />
+            <ShareFilm film={film} placement="spotlight" onOpenChange={setSharing} />
           </div>
         </div>
         {films.length > 1 && (
