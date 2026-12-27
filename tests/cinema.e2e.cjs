@@ -254,6 +254,7 @@ const sharedPost = {
   id: "entry", film: sharedFilm, author: writer, body: "My take", created_at: "2026-01-05T00:00:00Z",
   reaction_count: 0, reply_count: 0, liked: false, spoiler: false, concealed: false,
 };
+const myPost = { ...sharedPost, author: { id: "viewer", display_name: "Test Viewer" }, body: "My first impression" };
 const originalComment = {
   id: "reply", author: { id: "ada", display_name: "Ada" }, film: "movie", post: "entry",
   created_at: sharedPost.created_at, body: "I loved the costumes", reply_count: 0, depth: 1, reaction_count: 0,
@@ -322,6 +323,34 @@ test("Community posts can be reposted immediately, undone or quoted with a spoil
   await dialog.waitFor({ state: "hidden" });
   assert.deepEqual(writes.map(w => w.method), ["PUT", "DELETE", "POST"]);
   assert.deepEqual(writes[2].body, { body: "A great scene", spoiler: true });
+  await fits(page);
+});
+
+test("Quoting my own post keeps the original linked even if I already reposted it", async t => {
+  const page = await community(t, [myPost]);
+  const posts = [myPost];
+  const writes = [];
+  await page.route("**/backend/community/feed?*", route => route.fulfill({ json: { results: posts, next: null } }));
+  await page.route("**/backend/community/posts/repost/post/entry", route => {
+    const request = route.request();
+    if (request.method() === "GET") return route.fulfill({ json: { reposted: true, count: 1 } });
+    writes.push([request.method(), request.postDataJSON()]);
+    const quote = { ...myPost, ...request.postDataJSON(), id: "second", source: { kind: "post", ...myPost } };
+    posts.unshift(quote);
+    return route.fulfill({ status: 201, json: quote });
+  });
+  await page.getByRole("button", { name: "Repost or quote post" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Undo repost" }).waitFor();
+  await dialog.getByRole("button", { name: "Quote", exact: true }).click();
+  await dialog.getByText(myPost.body).waitFor();
+  await dialog.getByLabel("Your thoughts").fill("On second viewing");
+  await dialog.getByRole("button", { name: "Post quote" }).click();
+  const quote = page.getByRole("article").filter({ hasText: "On second viewing" });
+  await quote.getByRole("link", { name: /Test Viewer.*My first impression/ }).waitFor();
+  assert.equal(await quote.locator('a[href="/test/community/posts/entry"]').count(), 1);
+  assert.equal(await page.getByText(myPost.body, { exact: true }).count(), 2);
+  assert.deepEqual(writes, [["POST", { body: "On second viewing", spoiler: false }]]);
   await fits(page);
 });
 
