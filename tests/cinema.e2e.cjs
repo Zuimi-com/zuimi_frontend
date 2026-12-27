@@ -247,3 +247,169 @@ test("Only confirmation sends a purchase and refreshes the featured action", asy
   await hero.getByText("Watch now").waitFor();
   assert.deepEqual(purchases, [{ movie: "a" }]);
 });
+
+const writer = { id: "writer", display_name: "Bola" };
+const sharedFilm = film("movie");
+const sharedPost = {
+  id: "entry", film: sharedFilm, author: writer, body: "My take", created_at: "2026-01-05T00:00:00Z",
+  reaction_count: 0, reply_count: 0, liked: false, spoiler: false, concealed: false,
+};
+const originalComment = {
+  id: "reply", author: { id: "ada", display_name: "Ada" }, film: "movie", post: "entry",
+  created_at: sharedPost.created_at, body: "I loved the costumes", reply_count: 0, depth: 1, reaction_count: 0,
+};
+
+async function community(t, posts = [sharedPost]) {
+  const page = await viewer(t, [sharedFilm], [], posts);
+  const mock = (path, json) => page.route("**/backend/" + path, route => route.fulfill({ json }));
+  await mock("community/tracks*", { results: [], next: null });
+  await mock("community/comments/reply", originalComment);
+  await mock("community/posts/entry", sharedPost);
+  await mock("community/comments?*", { results: [originalComment], next: null });
+  await mock("movies/movie", sharedFilm);
+  await mock("community/posts?*", { results: posts, next: null });
+  await page.goto("/test/community", { timeout: 60000 });
+  return page;
+}
+
+test("A quoted reply keeps its author, opens the exact comment and hides inaccessible originals", async t => {
+  const page = await community(t, [
+    { ...sharedPost, source: { kind: "comment", ...originalComment } },
+    { ...sharedPost, id: "gone", is_repost: true, source: { unavailable: true }, body: "Reposted a comment." },
+  ]);
+  await page.getByText("The original is no longer available.").waitFor();
+  assert.equal(await page.getByText("Reposted a comment.").count(), 0);
+  await page.getByRole("link", { name: /Ada.*costumes/ }).click();
+  await page.waitForURL("**/community/comments/reply");
+  const link = page.getByRole("link", { name: "Open full discussion" });
+  assert.equal(await link.getAttribute("href"), "/test/community/posts/entry");
+  await fits(page);
+});
+
+async function interceptShares(page, source) {
+  const writes = [];
+  let active = false;
+  await page.route("**/backend/community/posts/repost/" + source, route => {
+    const method = route.request().method();
+    if (method === "GET") return route.fulfill({ json: { reposted: active, count: Number(active) } });
+    writes.push({ method, body: route.request().postDataJSON() });
+    if (method === "DELETE") {
+      active = false;
+      return route.fulfill({ status: 204 });
+    }
+    if (method === "PUT") active = true;
+    return route.fulfill({ status: 201, json: { ...sharedPost, id: "new" } });
+  });
+  return writes;
+}
+
+test("Community posts can be reposted immediately, undone or quoted with a spoiler", async t => {
+  const page = await community(t);
+  const writes = await interceptShares(page, "post/entry");
+  const trigger = page.getByRole("button", { name: "Repost or quote post" });
+  const dialog = page.getByRole("dialog");
+  for (const name of ["Repost", "Undo repost", "Quote"]) {
+    await trigger.click();
+    await dialog.getByRole("button", { name, exact: true }).click();
+    if (name !== "Quote") await dialog.waitFor({ state: "hidden" });
+  }
+  const submit = dialog.getByRole("button", { name: "Post quote" });
+  await dialog.getByLabel("Your thoughts").fill("   ");
+  assert.equal(await submit.isEnabled(), false);
+  await dialog.getByLabel("Your thoughts").fill("  A great scene  ");
+  await dialog.getByLabel("Contains a spoiler").check();
+  await submit.click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.deepEqual(writes.map(w => w.method), ["PUT", "DELETE", "POST"]);
+  assert.deepEqual(writes[2].body, { body: "A great scene", spoiler: true });
+  await fits(page);
+});
+
+test("A quoted reply targets the comment itself and a failed quote retains its draft", async t => {
+  const page = await community(t);
+  const writes = await interceptShares(page, "comment/reply");
+  await page.route("**/backend/community/posts/repost/comment/reply", route => {
+    if (route.request().method() !== "POST") return route.fallback();
+    return route.fulfill({ status: 403, json: { detail: "Posting is restricted." } });
+  });
+  await page.goto("/test/community/posts/entry");
+  const trigger = page.getByRole("button", { name: "Repost or quote comment" });
+  await trigger.click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Repost", exact: true }).click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.equal(writes[0].method, "PUT");
+  await trigger.click();
+  await dialog.getByRole("button", { name: "Quote" }).click();
+  await dialog.getByText("I loved the costumes").waitFor();
+  await dialog.getByLabel("Your thoughts").fill("Same here");
+  await dialog.getByRole("button", { name: "Post quote" }).click();
+  await dialog.getByText("Posting is restricted.").waitFor();
+  assert.equal(await dialog.getByLabel("Your thoughts").inputValue(), "Same here");
+  await fits(page);
+});
+
+test("The spotlight quote composer keeps the selected film while typing and film details support repost", async t => {
+  const page = await community(t);
+  const writes = await interceptShares(page, "film/movie");
+  await page.goto("/test");
+  const hero = page.getByRole("region", { name: "Featured films" });
+  await hero.getByRole("button", { name: "Repost or quote film" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Quote" }).click();
+  await dialog.getByText("The Weaver", { exact: true }).waitFor();
+  await dialog.getByLabel("Your thoughts").fill("A film worth seeing.");
+  await dialog.getByRole("button", { name: "Post quote" }).click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.deepEqual(writes[0], { method: "POST", body: { body: "A film worth seeing.", spoiler: false } });
+  await page.goto("/test/films/movie");
+  await page.getByRole("button", { name: "Repost or quote film" }).first().click();
+  await dialog.getByRole("button", { name: "Repost", exact: true }).click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.equal(writes[1].method, "PUT");
+  await fits(page);
+});
+
+test("Reposting a film from a poster stays on the page and matches Discover", async t => {
+  const page = await viewer(t, [sharedFilm]);
+  const writes = await interceptShares(page, "film/movie");
+  const shelf = page.getByRole("region", { name: "New on Zuimi" });
+  await shelf.getByRole("button", { name: "Repost or quote film" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Repost", exact: true }).click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.equal(new URL(page.url()).pathname, "/test");
+  await page.getByRole("link", { name: "Discover", exact: true }).click();
+  await page.getByRole("heading", { name: "Discover", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Repost or quote film" }).click();
+  await dialog.getByRole("button", { name: "Undo repost" }).click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.deepEqual(writes.map(w => w.method), ["PUT", "DELETE"]);
+  await fits(page);
+});
+
+test("Late recommendations cannot switch a film mid-quote and cancellation sends nothing", async t => {
+  const page = await viewer(t, [sharedFilm]);
+  const writes = await interceptShares(page, "film/movie");
+  let release;
+  const response = new Promise(resolve => { release = resolve; });
+  await page.route("**/backend/movies/recommendations?*", async route => {
+    await response;
+    await route.fulfill({ json: [film("other", { title: "A different film" }), sharedFilm] });
+  });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  const hero = page.getByRole("region", { name: "Featured films" });
+  await hero.getByRole("button", { name: "Repost or quote film" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Quote" }).click();
+  await dialog.getByLabel("Your thoughts").fill("Draft for The Weaver");
+  release();
+  await hero.locator(".reel").waitFor();
+  await dialog.getByText("The Weaver", { exact: true }).waitFor();
+  await dialog.getByLabel("Your thoughts").press("ArrowLeft");
+  assert.equal(await dialog.getByLabel("Your thoughts").inputValue(), "Draft for The Weaver");
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  await hero.getByRole("heading", { name: "A different film" }).waitFor();
+  assert.deepEqual(writes, []);
+});

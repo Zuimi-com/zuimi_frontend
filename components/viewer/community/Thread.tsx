@@ -9,6 +9,7 @@ import type { Comment } from "@/lib/viewer/types";
 
 import { Avatar, FormError, Loading, LoadError, More } from "../ui";
 import { FormProblem, useForm } from "../useForm";
+import RepostButton from "./RepostButton";
 import ContentMenu, { reportFailure } from "./ContentMenu";
 import { AuthorName, LikeButton, personLink } from "./parts";
 
@@ -57,7 +58,7 @@ function CommentForm({ place, parent, onDone }: { place: Place; parent?: Comment
   );
 }
 
-function CommentItem({ comment, place }: { comment: Comment; place: Place }) {
+export function CommentItem({ comment, place }: { comment: Comment; place: Place }) {
   const [shown, setShown] = useState<string | null>(null);
   const [replying, setReplying] = useState(false);
   const [open, setOpen] = useState(false);
@@ -95,6 +96,7 @@ function CommentItem({ comment, place }: { comment: Comment; place: Place }) {
             <p className="break whitespace-pre-line">{shown ?? comment.body}</p>
           )}
           <div className="-ml-3 flex flex-wrap items-center">
+            <RepostButton source={{ ...comment, kind: "comment" }} />
             <LikeButton target={target} liked={comment.liked} count={comment.reaction_count} />
             {comment.depth < MAX_DEPTH && (
               <button type="button" className="btn sm quiet" onClick={() => setReplying(!replying)}>

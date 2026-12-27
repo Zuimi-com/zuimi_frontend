@@ -118,3 +118,14 @@ test("recent viewing is account-specific, newest first, bounded and safe to lose
     else delete global.localStorage;
   }
 });
+
+test("repost proxy permits only supported targets and verbs", () => {
+  const { isViewerRoute } = load("lib/server/viewer-routes.ts");
+  for (const kind of ["film", "post", "comment"]) {
+    const path = ["community", "posts", "repost", kind, FILM];
+    for (const method of ["GET", "PUT", "POST", "DELETE"]) assert.ok(isViewerRoute(method, path));
+    assert.equal(isViewerRoute("PATCH", path), false);
+    assert.equal(isViewerRoute("PUT", [...path, "extra"]), false);
+  }
+  assert.equal(isViewerRoute("POST", ["community", "posts", "repost", "profile", FILM]), false);
+});

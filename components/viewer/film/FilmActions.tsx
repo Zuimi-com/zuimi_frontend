@@ -11,6 +11,7 @@ import type { Film } from "@/lib/viewer/types";
 
 import { shareLink } from "../share";
 import GiftDialog from "./GiftDialog";
+import ShareFilm from "./ShareFilm";
 import PlaylistDialog from "./PlaylistDialog";
 
 /** Everything a viewer can do with a film besides buying and watching it. */
@@ -51,6 +52,7 @@ export default function FilmActions({ film }: { film: Film }) {
         <button type="button" className="btn sm" onClick={() => setDialog("gift")}>
           <Gift size={18} /> Gift
         </button>
+        <ShareFilm film={film} />
         <button type="button" className="btn sm" onClick={() => void shareLink(film.title, `/test/films/${film.id}`)}>
           <Share2 size={18} /> Share
         </button>

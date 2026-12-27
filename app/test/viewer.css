@@ -222,3 +222,26 @@ body:has(.zv[data-theme="light"]) { background: #f5f7fb; }
 @media (prefers-reduced-motion: no-preference) {
   .zv .page, .zv .hero > .text { animation: viewer-enter .35s var(--ease-film); }
 }
+
+/* Repost and navigation are independent targets, including on touch screens. */
+.zv .share-film {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  background: #08090ac9;
+  backdrop-filter: blur(12px);
+  color: white;
+  border-radius: 50%;
+}
+.zv .print-card .share-film { top: 51px; }
+.zv .share-film:is(:hover, :focus-visible) { background: #17191d; color: var(--gold); }
+@media (hover: hover) and (pointer: fine) {
+  .zv article:not(:hover, :focus-within) > .share-film:not([aria-expanded=true]) { opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .zv .share-film { transition: opacity .18s, color .18s, background .18s; }
+}

@@ -148,3 +148,21 @@
   .zv .backdrops .art { left: 12%; mask-image: linear-gradient(90deg, transparent, black 30%); }
   .spotlight .synopsis p { max-width: 27em; }
 }
+
+.spotlight .tickets .share-spotlight { width: 50px; padding: 0; }
+@media (max-width: 700px) {
+  .spotlight .tickets .share-spotlight { width: 44px; }
+}
+@media (max-width: 390px) {
+  .spotlight .tickets { gap: 5px; }
+  .spotlight .tickets > * { padding-inline: 8px; }
+  .spotlight .tickets .save-film, .spotlight .tickets .share-spotlight { width: 40px; }
+}
+@media (max-width: 355px) {
+  .spotlight .tickets .primary svg { display: none; }
+}
+.spotlight .tickets .short-label { display: none; }
+@media (max-width: 420px) {
+  .spotlight .tickets .trailer-label { display: none; }
+  .spotlight .tickets .short-label { display: inline; }
+}
