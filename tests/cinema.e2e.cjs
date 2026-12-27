@@ -47,3 +47,37 @@ test("The welcome screen preserves film deep links for both account paths", asyn
   }
   await fits(page);
 });
+
+async function viewer(t, films = [], purchases = []) {
+  const page = await open(t, 350);
+  await page.context().addCookies([{ name: "zuimi_viewer_access", value: "local-fixture", url: baseURL }]);
+  const responses = {
+    movies: films,
+    "movies/recommendations": films,
+    "movies/my-purchases": purchases.map(movie => ({ movie })),
+    "movies/library": { saved_movie_ids: [], playlists: [] },
+    "user/profile": { full_name: "Test Viewer" },
+    wallet: { balance: "120", user: "viewer" },
+    notifications: { unread_count: 1, results: [] },
+    "community/notifications/unread-count": { count: 0 },
+    "community/feed": { results: [], next: null },
+  };
+  await page.route("**/api/viewer/**", route => {
+    const path = new URL(route.request().url()).pathname.replace("/api/viewer/backend/", "");
+    return path in responses ? route.fulfill({ json: responses[path] }) : route.fulfill({ status: 404 });
+  });
+  await page.goto("/test", { timeout: 60000 });
+  return page;
+}
+
+test("Navigation keeps the wallet, notifications and community reachable with an empty catalogue", async t => {
+  const page = await viewer(t);
+  await page.getByText(/Films are on their way/).waitFor();
+  for (const width of [320, 390, 980, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const name of ["Wallet, Ƶ120", "Notifications, 1 unread", "Community", "My Library"]) {
+      await page.getByRole("link", { name, exact: true }).waitFor();
+    }
+    await fits(page);
+  }
+});

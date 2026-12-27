@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, ChevronLeft, Home, Search, User } from "lucide-react";
+import { Bell, ChevronLeft, Compass, Home, Library, MessagesSquare, Search, Wallet } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -11,17 +11,11 @@ import { useCommunityUnread, useNotifications, useProfile, useWallet } from "@/l
 
 import { Avatar } from "./ui";
 
-const NAV = [
-  { href: "/test", label: "Home" },
-  { href: "/test/discover", label: "Discover" },
-  { href: "/test/community", label: "Community" },
-  { href: "/test/me", label: "My library" },
-];
 const TABS = [
   { href: "/test", label: "Home", Icon: Home },
-  { href: "/test/discover", label: "Discover", Icon: Search },
-  { href: "/test/notifications", label: "Notifications", Icon: Bell },
-  { href: "/test/me", label: "Me", Icon: User },
+  { href: "/test/discover", label: "Discover", Icon: Compass },
+  { href: "/test/me", label: "My Library", Icon: Library },
+  { href: "/test/community", label: "Community", Icon: MessagesSquare },
 ];
 
 const isCurrent = (pathname: string, href: string) =>
@@ -34,6 +28,7 @@ function subPageTitle(pathname: string) {
   const titles: [RegExp, string][] = [
     [/^films\//, "Film"],
     [/^me\/playlists\//, "Playlist"],
+    [/^notifications/, "Notifications"],
     [/^wallet\/buy/, "Buy tokens"],
     [/^wallet\/share/, "Share tokens"],
     [/^wallet/, "Wallet"],
@@ -84,6 +79,15 @@ export default function Shell({ children }: { children: ReactNode }) {
   const wallet = useWallet().data;
   const unread = (useNotifications().data?.unread_count ?? 0) + (useCommunityUnread().data?.count ?? 0);
   const title = subPageTitle(pathname);
+  const home = pathname === "/test";
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 24);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, [pathname]);
+  const top = home && !scrolled ? "over-film" : "";
   const name = profile?.full_name || profile?.user_name || "Zuimi viewer";
   const logo = (
     <Link href="/test" aria-label="Zuimi home" className="flex min-h-11 items-center">
@@ -91,49 +95,56 @@ export default function Shell({ children }: { children: ReactNode }) {
     </Link>
   );
   const balance = wallet && (
-    <Link href="/test/wallet" className="btn sm num" aria-label={`Wallet, ${tokens(wallet.balance)}`}>
-      {tokens(wallet.balance)}
+    <Link href="/test/wallet" className="btn sm num balance" aria-label={`Wallet, ${tokens(wallet.balance)}`}>
+      <Wallet size={16} />{tokens(wallet.balance)}
     </Link>
   );
 
+  const account = (
+    <>
+      <Link href="/test/notifications" className="icon relative" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}>
+        <Bell size={21} />
+        {unread > 0 && <span className="dot right-2.5 top-2.5" />}
+      </Link>
+      <Link href="/test/me" aria-label="My library and profile">
+        <Avatar name={name} src={profile?.profile_picture} size={36} />
+      </Link>
+    </>
+  );
+  const searchLink = <Link href="/test/discover" className="icon" aria-label="Search films"><Search size={21} /></Link>;
+
   return (
     <>
-      <header className="topbar only-wide">
+      <header className={`topbar only-wide ${top}`}>
         {logo}
         <nav aria-label="Main">
-          {NAV.map((item) => (
+          {TABS.map((item) => (
             <Link key={item.href} href={item.href} aria-current={isCurrent(pathname, item.href) ? "page" : undefined}>
               {item.label}
             </Link>
           ))}
         </nav>
         <div className="flex min-w-0 flex-1 justify-end">
-          <div className="w-full max-w-[300px]">
+          {home ? searchLink : <div className="w-full max-w-[300px]">
             <Suspense>
               <SearchBox />
             </Suspense>
-          </div>
+          </div>}
         </div>
         <div className="flex items-center gap-2">
           {balance}
-          <Link
-            href="/test/notifications"
-            className="icon relative"
-            aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
-          >
-            <Bell size={21} />
-            {unread > 0 && <span className="dot right-2.5 top-2.5" />}
-          </Link>
-          <Link href="/test/me" aria-label="My library and profile">
-            <Avatar name={name} src={profile?.profile_picture} size={40} />
-          </Link>
+          {account}
         </div>
       </header>
 
       {title === null ? (
-        <header className="topbar only-phone">
+        <header className={`topbar only-phone ${top}`}>
           {logo}
-          {balance}
+          <div className="flex items-center">
+            {pathname !== "/test/discover" && searchLink}
+            {balance}
+            {account}
+          </div>
         </header>
       ) : (
         <header className="subbar only-phone">
@@ -156,7 +167,6 @@ export default function Shell({ children }: { children: ReactNode }) {
           <Link key={href} href={href} aria-current={isCurrent(pathname, href) ? "page" : undefined}>
             <span className="relative">
               <Icon size={22} aria-hidden="true" />
-              {label === "Notifications" && unread > 0 && <span className="dot -right-1 -top-0.5" />}
             </span>
             {label}
           </Link>
