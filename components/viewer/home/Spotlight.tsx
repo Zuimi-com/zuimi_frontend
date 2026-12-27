@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 
 import BuyDialog from "@/components/viewer/film/BuyDialog";
 import { FilmMeta } from "@/components/viewer/film/FilmCard";
+import SaveFilm from "@/components/viewer/film/SaveFilm";
 import TrailerDialog from "@/components/viewer/film/TrailerDialog";
 import { Art } from "@/components/viewer/ui";
 import { buyLabel, filmArt, filmGenres } from "@/lib/viewer/format";
@@ -110,6 +111,7 @@ export default function Spotlight({ films }: { films: Film[] }) {
             ) : (
               <Link href={detail}><Info />Details</Link>
             )}
+            <SaveFilm key={film.id} film={film} />
           </div>
         </div>
         {films.length > 1 && (

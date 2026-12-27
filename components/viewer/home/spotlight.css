@@ -136,3 +136,11 @@
 @media (prefers-reduced-motion: reduce) {
   .spotlight .reel-time, .spotlight .reel .pause-reel { display: none; }
 }
+.spotlight .tickets .save-film { padding: 0; width: 50px; }
+.zv .save-film[aria-pressed=true] { color: var(--gold); }
+@media (max-width: 700px) {
+  .spotlight .tickets .save-film { width: 44px; }
+}
+@media (max-width: 370px) {
+  .spotlight .tickets > * { padding-inline: 9px; }
+}

@@ -126,3 +126,25 @@ test("Reduced motion disables rotation while manual selection and pause still wo
   await page.getByRole("button", { name: "Play slideshow" }).waitFor();
   assert.equal(await page.locator(".reel-time").evaluate(el => getComputedStyle(el).animationPlayState), "paused");
 });
+
+test("Saving and removing a featured film updates favourites using the library API", async t => {
+  const page = await viewer(t, [film("a", { trailer_url: "/trailer.mp4" })]);
+  const methods = [];
+  await page.route("**/backend/movies/library/saved/a", route => {
+    methods.push(route.request().method());
+    return route.fulfill({ json: { saved: route.request().method() === "PUT" } });
+  });
+  const hero = page.getByRole("region", { name: "Featured films" });
+  const add = hero.getByRole("button", { name: "Add The Weaver to favourites" });
+  await add.waitFor();
+  for (const width of [320, 350, 390, 1440]) {
+    await page.setViewportSize({ width, height: 840 });
+    assert.ok(await hero.locator(".tickets").evaluate(el => el.clientHeight <= 52), String(width));
+    await fits(page);
+  }
+  await add.click();
+  await page.getByRole("heading", { name: "Your favourites" }).waitFor();
+  await hero.getByRole("button", { name: "Remove The Weaver from favourites" }).click();
+  await add.waitFor();
+  assert.deepEqual(methods, ["PUT", "DELETE"]);
+});
