@@ -324,3 +324,27 @@ test("Community posts can be reposted immediately, undone or quoted with a spoil
   assert.deepEqual(writes[2].body, { body: "A great scene", spoiler: true });
   await fits(page);
 });
+
+test("A quoted reply targets the comment itself and a failed quote retains its draft", async t => {
+  const page = await community(t);
+  const writes = await interceptShares(page, "comment/reply");
+  await page.route("**/backend/community/posts/repost/comment/reply", route => {
+    if (route.request().method() !== "POST") return route.fallback();
+    return route.fulfill({ status: 403, json: { detail: "Posting is restricted." } });
+  });
+  await page.goto("/test/community/posts/entry");
+  const trigger = page.getByRole("button", { name: "Repost or quote comment" });
+  await trigger.click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Repost", exact: true }).click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.equal(writes[0].method, "PUT");
+  await trigger.click();
+  await dialog.getByRole("button", { name: "Quote" }).click();
+  await dialog.getByText("I loved the costumes").waitFor();
+  await dialog.getByLabel("Your thoughts").fill("Same here");
+  await dialog.getByRole("button", { name: "Post quote" }).click();
+  await dialog.getByText("Posting is restricted.").waitFor();
+  assert.equal(await dialog.getByLabel("Your thoughts").inputValue(), "Same here");
+  await fits(page);
+});

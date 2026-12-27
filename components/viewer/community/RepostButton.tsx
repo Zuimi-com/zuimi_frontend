@@ -14,7 +14,7 @@ import SourceCard, { type FilmSummary } from "./SourceCard";
 
 type Props = {
   source: RepostSource;
-  film: FilmSummary;
+  film?: FilmSummary;
   className?: string;
   label?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -39,7 +39,7 @@ export default function RepostButton({ source, film, className = "btn sm quiet",
   const send = (quote: boolean) => {
     if (publish.isPending || (quote && !text.trim())) return;
     publish.mutate(quote
-      ? { action: "quote", body: text.trim(), spoiler }
+      ? { action: "quote", body: text.trim(), spoiler: inherited || spoiler }
       : { action: already ? "undo" : "repost" },
     {
       onSuccess: () => {
