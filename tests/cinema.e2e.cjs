@@ -81,3 +81,35 @@ test("Navigation keeps the wallet, notifications and community reachable with an
     await fits(page);
   }
 });
+
+function film(id, overrides = {}) {
+  return {
+    id, title: "The Weaver", genre_profiles_data: [{ name: "Drama", id: "g1" }],
+    wide_image: "/cinema/welcome.webp", poster_image: "/cinema/posters/print-soft.webp",
+    description: "A weaver returns to the palace with a claim that could divide the kingdom.",
+    release_date: "2026-01-01", price: "45", duration: 126, watchable_on_web: true,
+    actors: [], ...overrides,
+  };
+}
+
+test("Spotlight respects ownership, confirms a purchase and handles unavailable streams", async t => {
+  const page = await viewer(t, [
+    film("one", { trailer_url: "/missing-trailer.mp4" }),
+    film("two", { title: "Second" }),
+    film("three", { title: "Third", watchable_on_web: false, wide_image: null }),
+  ], ["two", "three"]);
+  const hero = page.getByRole("region", { name: "Featured films" });
+  await hero.getByRole("button", { name: "Watch trailer" }).click();
+  await page.getByRole("dialog", { name: "The Weaver trailer" }).waitFor();
+  await page.keyboard.press("Escape");
+  await hero.getByRole("button", { name: "Buy for Ƶ45" }).click();
+  await page.getByRole("button", { name: "Confirm payment" }).waitFor();
+  await page.getByText("Ƶ75", { exact: true }).waitFor();
+  await page.keyboard.press("Escape");
+  await hero.getByRole("button", { name: "Show Second" }).click();
+  assert.equal(await hero.getByText("Watch now").getAttribute("href"), "/test/watch/two");
+  await hero.getByRole("button", { name: "Show Third" }).click();
+  assert.equal(await hero.getByText("Open film").getAttribute("href"), "/test/films/three");
+  assert.equal(await hero.getByText("Watch trailer").count(), 0);
+  await fits(page);
+});
