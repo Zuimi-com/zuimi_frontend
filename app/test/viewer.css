@@ -163,3 +163,62 @@ body:has(.zv[data-theme="light"]) { background: #f5f7fb; }
 .zv .spin { animation: zv-spin 1s linear infinite; }
 @keyframes zv-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .zv .spin { animation-duration: 3s; } .zv * { scroll-behavior: auto; } }
+
+.zv .welcome-film .art img { object-position: 48% 25%; }
+.zv .welcome-film .display { font-size: clamp(40px, 6vw, 110px); letter-spacing: -.06em; }
+.zv .welcome-film em { font: italic 400 1em "Bodoni Moda", serif; color: #ffce8c; }
+.zv .welcome-film .btn { border-radius: 100px; }
+.zv .welcome-film .btn.main:not(:disabled) { background: var(--gold); color: #130e07; }
+@media (max-width: 700px) {
+  .zv .welcome-film .text { padding-top: 33svh; }
+  .zv .welcome-film > .shade { background: linear-gradient(#0006, transparent 20%, #0009 48%, #000 98%); }
+}
+
+/* Place the home header over the artwork, then restore the reading surface on scroll. */
+.zv { --header-height: 82px; --pad: var(--gutter); }
+.zv[data-theme="dark"] { --bg: #090a0c; --fg: #f8f7f3; }
+.zv .topbar { min-height: var(--header-height); transition: background-color .25s, color .25s; }
+.zv .topbar.over-film:has(~ main .spotlight) {
+  background: linear-gradient(#050608d9, transparent);
+  border-color: transparent;
+  color: white;
+  --mut: #ddd;
+  --fg: white;
+  --s2: #ffffff20;
+}
+.zv .topbar nav a { position: relative; font-weight: 400; }
+.zv .topbar nav a[aria-current] { font-weight: 700; }
+.zv .topbar nav a[aria-current]::after {
+  content: "";
+  position: absolute;
+  inset: auto 24% 0;
+  height: 2px;
+  background: var(--gold);
+}
+.zv .topbar .wallet-pill { border-radius: 99px; border-color: #8887; background: #8881; }
+.zv .wallet-pill svg, .zv[data-theme="dark"] .tabs a[aria-current] { color: var(--gold); }
+.zv[data-theme="light"] .wallet-pill svg { color: inherit; }
+.zv .topbar .dot { background: var(--gold); }
+@media (min-width: 1160px) {
+  .zv .topbar > a img { width: 122px; }
+  .zv .topbar { gap: 48px; }
+}
+@media (max-width: 979px) {
+  .zv { --header-height: 66px; }
+  .zv .topbar { gap: 6px; padding-inline: var(--gutter); }
+  .zv .topbar > a img { width: min(22vw, 100px); }
+  .zv .topbar .wallet-pill { padding: 0 10px; min-height: 36px; font-size: 13px; gap: 4px; }
+  .zv .topbar .wallet-pill svg { width: 14px; }
+  .zv .tabs { background: color-mix(in srgb, var(--bar) 90%, transparent); backdrop-filter: blur(18px); }
+}
+@media (max-width: 400px) {
+  .zv .topbar .wallet-pill svg { display: none; }
+  .zv .topbar .icon { width: 38px; }
+  .zv .topbar .wallet-pill { max-width: 27vw; overflow: hidden; padding: 0 6px; font-size: 12px; }
+  .zv .tabs a { font-size: 11px; }
+}
+
+@keyframes viewer-enter { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .zv .page, .zv .hero > .text { animation: viewer-enter .35s var(--ease-film); }
+}

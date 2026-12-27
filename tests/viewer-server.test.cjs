@@ -89,3 +89,32 @@ test("the viewer address comes from the reverse proxy and must look like one", (
   assert.equal(viewerAddress(new Headers({ "x-forwarded-for": "<script>" })), null);
   assert.equal(viewerAddress(new Headers()), null);
 });
+
+test("recent viewing is account-specific, newest first, bounded and safe to lose", () => {
+  const values = new Map();
+  const saved = Object.getOwnPropertyDescriptor(global, "localStorage");
+  Object.defineProperty(global, "localStorage", { configurable: true, value: {
+    getItem: key => values.get(key),
+    setItem: (key, value) => values.set(key, value),
+  } });
+  try {
+    const { recentFilms, recordViewing } = load("lib/viewer/recent.ts");
+    const save = (id, seconds, duration = 100) => recordViewing("alice", { id, seconds, duration });
+    for (let i = 0; i < 30; i++) save(String(i), 30);
+    assert.equal(recentFilms("alice").length, 20);
+    assert.deepEqual(recentFilms("bob"), []);
+    assert.deepEqual(recentFilms(), []);
+    save("18", 94);
+    save("18", 0, 0);
+    assert.deepEqual(recentFilms("alice")[0], { id: "18", seconds: 94, duration: 100 });
+    save("18", 95);
+    assert.equal(recentFilms("alice").some(item => item.id === "18"), false);
+    values.set("zuimi:recent:alice", "invalid");
+    assert.deepEqual(recentFilms("alice"), []);
+    Object.defineProperty(global, "localStorage", { get() { throw Error("disabled"); } });
+    assert.doesNotThrow(() => save("abc", 30));
+  } finally {
+    if (saved) Object.defineProperty(global, "localStorage", saved);
+    else delete global.localStorage;
+  }
+});

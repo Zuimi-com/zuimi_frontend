@@ -1,6 +1,6 @@
 "use client";
 import { ChevronRight } from "lucide-react";
-import Image from "next/image";
+
 import React, { useState } from "react";
 import { useSubcribeToWaitlist } from "../dashboard/service/subscribers";
 import toast from "react-hot-toast";
@@ -60,47 +60,19 @@ const JoinWaitlist: React.FC = () => {
   };
 
   return (
-    <section
-      className="w-full bg-[#141414] text-white py-20 px-6 relative lg:min-h-165"
-      id="contact"
-    >
-      <Image
-        src="/deco1.png"
-        alt="Zuimi background image"
-        width={100}
-        height={100}
-        className="object-cover absolute right-0 bottom-0 md:w-76 md:h-76 w-[88.35px] h-[88.06px]"
-      />
-      <Image
-        src="/deco2.png"
-        alt="Zuimi background image"
-        width={100}
-        height={100}
-        className="object-cover absolute left-0 top-0 md:w-76 md:h-76 w-[88.35px] h-[88.06px]"
-      />
-      <div className="max-w-3xl mx-auto text-center">
-        {/* Heading */}
-        <h2 className="text-[28px] md:text-5xl font-bold mb-2">
-          Be a part of our Story
-        </h2>
-
-        {/* Subtitle */}
-        <p className="text-gray-400 text-[10px] md:text-lg mb-10 leading-relaxed">
-          Be part of our story as we work to strengthen African cinema.
-          <br />
-          Sign up to get exclusive access and updates on Zuimi
-        </p>
-
-        {/* Form */}
+    <section className="bg-white/5 px-[var(--gutter)] py-16" id="contact">
+      <div className="mx-auto max-w-xl text-center">
+        <h2 className="text-3xl font-bold">Join the waitlist</h2>
+        <p className="mb-8 mt-3 text-white/75">Get film announcements and early access updates from Zuimi.</p>
         <form className="space-y-5" onSubmit={handleSubmit}>
-          <div className="grid grid-cols-2 gap-5">
+          <div className="grid sm:grid-cols-2 gap-4">
             <input
               name="firstName"
               value={form.firstName}
               onChange={handleChange}
               type="text"
-              placeholder="First Name"
-              className="w-full bg-transparent border border-gray-600 px-4 py-3 outline-none focus:border-pink-500 transition"
+              aria-label="First Name" placeholder="First Name"
+              className="w-full bg-transparent border rounded-lg border-white/30 px-4 py-3 outline-none focus:border-[#ffba5b] transition"
               required
             />
 
@@ -109,8 +81,8 @@ const JoinWaitlist: React.FC = () => {
               value={form.lastName}
               onChange={handleChange}
               type="text"
-              placeholder="Last Name"
-              className="w-full bg-transparent border border-gray-600 px-4 py-3 outline-none focus:border-pink-500 transition"
+              aria-label="Last Name" placeholder="Last Name"
+              className="w-full bg-transparent border rounded-lg border-white/30 px-4 py-3 outline-none focus:border-[#ffba5b] transition"
               required
             />
           </div>
@@ -120,15 +92,15 @@ const JoinWaitlist: React.FC = () => {
             value={form.email}
             onChange={handleChange}
             type="email"
-            placeholder="Email address"
-            className="w-full bg-transparent border border-gray-600 px-4 py-3 outline-none focus:border-pink-500 transition"
+            aria-label="Email address" placeholder="Email address"
+            className="w-full bg-transparent border rounded-lg border-white/30 px-4 py-3 outline-none focus:border-[#ffba5b] transition"
             required
           />
 
           <button
             type="submit"
             disabled={subscribe.isPending}
-            className="w-full rounded-xl font-semibold text-lg bg-gradient-to-r flex justify-center py-3 px-4 md:px-10 md:py-4 items-center group from-blue-500 lg:text-2xl via-pink-500 to-orange-400 hover:opacity-90 transition disabled:opacity-50 cursor-pointer"
+            className="group flex w-full cursor-pointer items-center justify-center rounded-full bg-[#ffba5b] py-3 font-bold text-black disabled:opacity-50"
           >
             {subscribe.isPending ? "Joining..." : "Join the Waitlist"}
 

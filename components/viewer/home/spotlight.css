@@ -1,0 +1,150 @@
+.zv .spotlight {
+  position: relative;
+  isolation: isolate;
+  margin-top: calc(-1 * var(--header-height));
+  min-height: clamp(520px, 66svh, 850px);
+  padding: calc(var(--header-height) + 52px) var(--pad) 78px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  background: #100f10;
+  color: #faf9f5;
+}
+.spotlight .backdrops, .spotlight .backdrops::after, .zv .backdrops .art {
+  position: absolute;
+  inset: 0;
+}
+.spotlight .backdrops { z-index: -1; }
+.spotlight .backdrops::after {
+  content: "";
+  background: linear-gradient(0deg, var(--bg), transparent 17%),
+    linear-gradient(90deg, #06080cf7, #06080ca3 36%, #06080c08 76%), linear-gradient(0deg, #0009, transparent 60%);
+}
+.zv .backdrops .art { opacity: 0; transition: opacity .85s; background: radial-gradient(at 75% 30%, #604239, #121520); }
+.zv .backdrops .current { opacity: 1; }
+.zv .backdrops .art img { object-position: 60% 30%; }
+.zv .backdrops .current img { animation: camera 18s ease-out both; }
+@keyframes camera { from { transform: scale(1.065); } to { transform: scale(1); } }
+.spotlight .billing { width: min(44vw, 780px); }
+.spotlight .kicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #ffda9f;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+}
+.spotlight .synopsis { animation: bill .65s var(--ease-film) both; }
+@keyframes bill { from { opacity: 0; transform: translateY(14px); } }
+.spotlight .marquee {
+  width: fit-content;
+  margin: 14px 0 20px;
+  font-size: clamp(66px, 8vw, 164px);
+  letter-spacing: -.025em;
+  line-height: .99;
+  overflow-wrap: anywhere;
+  text-shadow: 0 6px 36px #0004;
+}
+.spotlight .marquee.gold { color: #f8cc81; font-family: Georgia, serif; text-transform: uppercase; }
+.spotlight .marquee.tall { font-family: "Barlow Condensed", sans-serif; text-transform: uppercase; letter-spacing: -.02em; }
+.zv .marquee.lyric { font: italic 400 clamp(58px, 7vw, 130px)/1.1 "Bodoni Moda", serif; }
+.zv .spotlight .marquee.long { font-size: clamp(38px, 4.4vw, 78px); }
+.spotlight .synopsis p {
+  margin-top: 15px;
+  max-width: 29em;
+  font-size: clamp(16px, 1.25vw, 22px);
+  line-height: 1.6;
+  color: #e3e0dd;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.spotlight .tickets { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.spotlight .tickets > * {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 0 24px;
+  border-radius: 99px;
+  background: #0b0b0d80;
+  border: 1px solid #ffffff66;
+  font-weight: bold;
+  transition: background .25s, transform .25s;
+}
+.spotlight .tickets svg { width: 18px; }
+.spotlight .tickets .primary { background: var(--gold); color: #150d05; border-color: transparent; }
+.spotlight .tickets > *:hover { transform: translateY(-2px); background: #252528; }
+.spotlight .tickets .primary:hover { background: #ffce8c; }
+.spotlight .reel { position: absolute; right: var(--pad); bottom: 13%; display: flex; align-items: center; gap: 9px; }
+.spotlight .reel button {
+  width: clamp(63px, 7.1vw, 118px);
+  aspect-ratio: 1.55;
+  opacity: .65;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 2px;
+  transition: opacity .3s, border-color .3s;
+}
+.spotlight .reel .art { display: block; height: 100%; border-radius: 7px; }
+.spotlight .reel button:hover { opacity: 1; }
+.spotlight .reel [aria-pressed=true] { opacity: 1; border-color: var(--gold); }
+@media (max-width: 979px) {
+  .zv .spotlight { padding-bottom: 105px; }
+  .spotlight .billing { width: 65vw; }
+  .spotlight .reel { bottom: 32px; }
+}
+@media (max-width: 700px) {
+  .zv .spotlight { flex-direction: column; align-items: stretch; justify-content: flex-end; padding-block: clamp(180px, 28svh, 350px) 22px; }
+  .spotlight .billing { width: 100%; }
+  .spotlight .backdrops::after { background: linear-gradient(transparent 14%, #06080c99 41%, #06080cfa 78%, var(--bg)); }
+  .zv .backdrops .art img { height: 80%; object-position: 48% 24%; }
+  .zv .spotlight .marquee { font-size: min(14vw, 84px); margin: 10px 0 16px; }
+  .zv .spotlight .marquee.long { font-size: 9vw; }
+  .spotlight .synopsis p { font-size: 14px; line-height: 1.5; }
+  .spotlight .meta { font-size: 13px; gap: 4px 10px; }
+  .spotlight .kicker { font-size: 10px; }
+  .spotlight .tickets { margin-top: 20px; gap: 7px; }
+  .spotlight .tickets > * { font-size: clamp(12px, 3.5vw, 15px); min-height: 44px; padding: 0 3.3vw; gap: 5px; }
+  .spotlight .tickets svg { width: 14px; }
+  .spotlight .reel { position: static; margin-top: 18px; justify-content: center; gap: 6px; }
+  .spotlight .reel button { width: min(18vw, 92px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zv .spotlight *, .zv .backdrops .current img { animation: none; transition: none; }
+}
+
+.spotlight .reel button { position: relative; }
+.spotlight .reel .pause-reel { display: grid; place-items: center; width: 38px; height: 44px; opacity: 1; }
+.spotlight .reel-time {
+  position: absolute;
+  inset: auto 6px 5px;
+  height: 2px;
+  background: var(--gold);
+  transform-origin: left;
+  animation: film-time 16.5s linear both;
+}
+@keyframes film-time { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.spotlight:is([data-playing=false], :has(.billing:hover, .billing:focus-within)) .reel-time,
+.zv .spotlight[data-playing=false] .backdrops .current img { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .spotlight .reel-time, .spotlight .reel .pause-reel { display: none; }
+}
+.spotlight .tickets .save-film { padding: 0; width: 50px; }
+.zv .save-film[aria-pressed=true] { color: var(--gold); }
+@media (max-width: 700px) {
+  .spotlight .tickets .save-film { width: 44px; }
+}
+@media (max-width: 370px) {
+  .spotlight .tickets > * { padding-inline: 9px; }
+}
+@media (min-width: 980px) {
+  .zv .backdrops .art { left: 12%; mask-image: linear-gradient(90deg, transparent, black 30%); }
+  .spotlight .synopsis p { max-width: 27em; }
+}

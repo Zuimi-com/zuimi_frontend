@@ -4,14 +4,14 @@ import type Hls from "hls.js";
 import { RefObject, useCallback, useEffect, useRef, useState } from "react";
 
 import { errorText, stream, ViewerApiError } from "@/lib/viewer/api";
+import { useWallet } from "@/lib/viewer/queries";
+import { FINISHED_AT, recordViewing } from "@/lib/viewer/recent";
 import type { PlaybackSession } from "@/lib/viewer/types";
 
 const DEVICE_KEY = "zuimi:viewer-device-id";
 const PROGRESS_EVERY_MS = 10_000;
 /** A session that has to be replaced sooner than this is failing, not expiring. */
 const RENEW_AFTER_MS = 20_000;
-/** The same rule as the app, so both agree on where to resume. */
-const FINISHED_AT = 0.95;
 
 export type Problem = { title: string; body: string; action: "retry" | "film" };
 
@@ -58,6 +58,10 @@ const LOST: Problem = {
 
 /** Runs the streaming session behind a video element: start, keep alive, renew, save the position and end. */
 export function usePlayback(filmId: string, videoRef: RefObject<HTMLVideoElement | null>) {
+  // Identifying the account must not start another streaming session.
+  const owner = useWallet().data?.user;
+  const account = useRef(owner);
+  useEffect(() => { account.current = owner; }, [owner]);
   const [attempt, setAttempt] = useState(0);
   const [loading, setLoading] = useState(true);
   const [problem, setProblem] = useState<Problem | null>(null);
@@ -106,13 +110,20 @@ export function usePlayback(filmId: string, videoRef: RefObject<HTMLVideoElement
       if (played) carryOn.current = video.currentTime;
       setAttempt((count) => count + 1);
     };
+    const checkpoint = () => {
+      const state = position();
+      recordViewing(account.current, {
+        id: filmId, seconds: state.position_seconds, duration: state.duration_seconds,
+      });
+      return state;
+    };
     const saveProgress = () => {
       if (!session || !played) return;
-      void stream(`sessions/${session.session_id}/progress`, position()).catch(() => undefined);
+      void stream(`sessions/${session.session_id}/progress`, checkpoint()).catch(() => undefined);
     };
     const end = () => {
       if (!session) return;
-      ending.current = stream(`sessions/${session.session_id}/end`, position(), true).catch(() => undefined);
+      ending.current = stream(`sessions/${session.session_id}/end`, checkpoint(), true).catch(() => undefined);
       session = null;
     };
 
