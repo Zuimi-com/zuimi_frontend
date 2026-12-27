@@ -114,6 +114,8 @@ export type Author = {
   industry: { role: string; verified: true } | null;
 };
 export type Post = {
+  source?: SourcePreview | null;
+  is_repost?: boolean;
   id: string;
   author: Author;
   film: { id: string; title: string; poster_image: string | null };
@@ -185,3 +187,19 @@ export type PlaybackSession = {
   heartbeat_every_seconds: number;
   resume_position_seconds: number;
 };
+
+export type RepostSource =
+  | { kind: "film"; id: string }
+  | {
+      kind: "post" | "comment";
+      id: string;
+      author: Author;
+      title?: string | null;
+      body: string | null;
+      spoiler: boolean;
+      concealed: boolean;
+      post?: string | null;
+    };
+
+export type SourcePreview = RepostSource | { unavailable: true };
+export type RepostStatus = { reposted: boolean; count: number };
