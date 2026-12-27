@@ -212,3 +212,38 @@ test("Automatic rotation advances, then pauses during a purchase", async t => {
   await page.getByRole("dialog").waitFor();
   assert.equal(await hero.getAttribute("data-playing"), "false");
 });
+
+test("The public waitlist submits its original payload and clears on success", async t => {
+  const page = await open(t, 375);
+  let payload;
+  await page.route("**/api/waitlist", route => {
+    payload = route.request().postDataJSON();
+    return route.fulfill({ json: { success: true } });
+  });
+  await page.goto("/");
+  await page.getByRole("link", { name: "Join the waitlist" }).click();
+  await page.getByLabel("First Name").fill("Ada");
+  await page.getByLabel("Last Name").fill("Test");
+  await page.getByLabel("Email address").fill("ada@example.test");
+  await page.getByRole("button", { name: "Join the Waitlist" }).click();
+  await page.waitForFunction(() => document.querySelector("#contact input").value === "");
+  assert.deepEqual(payload, { first_name: "Ada", last_name: "Test", email: "ada@example.test" });
+});
+
+test("Only confirmation sends a purchase and refreshes the featured action", async t => {
+  const page = await viewer(t, [film("a")]);
+  const purchases = [];
+  await page.route("**/backend/movies/buy-movie", route => {
+    purchases.push(route.request().postDataJSON());
+    return route.fulfill({ json: {} });
+  });
+  await page.route("**/backend/movies/my-purchases", route => route.fulfill({ json: purchases }));
+  const hero = page.getByRole("region", { name: "Featured films" });
+  await hero.getByText("Buy for Ƶ45").click();
+  await page.getByRole("dialog").waitFor();
+  assert.deepEqual(purchases, []);
+  await page.getByRole("button", { name: "Confirm payment" }).click();
+  await page.getByRole("button", { name: "Watch later" }).click();
+  await hero.getByText("Watch now").waitFor();
+  assert.deepEqual(purchases, [{ movie: "a" }]);
+});
