@@ -1,8 +1,24 @@
 # Viewer site (`/test/`)
 
 Viewers can sign up, buy films, watch them, and use their wallet, library and the community
-on the web. It all lives under `/test/`; the landing and waitlist pages are unchanged.
+on the web. The public homepage at `/` links to the viewer at `/test`, creator applications at
+`/creators/apply` and the waitlist at `/#contact`.
 Signed-out visitors only reach the welcome, sign-up, sign-in and password pages.
+
+## Homepage content
+
+The public poster deck and welcome artwork in `public/cinema` are concept illustrations.
+Replace the prints and their captions in `features/landing/hero-section.tsx` together when
+launch titles are confirmed. They do not create catalogue entries or payment links.
+
+The signed-in spotlight uses up to four recommendations, falling back to the film list.
+Supply landscape artwork, a portrait poster and a trailer URL for each release. A missing
+trailer leads to film details. Favourites use the same account library as the mobile app.
+The community feature skips concealed posts and spoilers.
+
+Continue watching keeps up to 20 recent film IDs and timings per account in browser storage.
+Clearing site data removes this list. Unowned, unavailable and at least 95% complete films
+are omitted. The playback service still authorizes each session and supplies the resume time.
 
 ## Settings
 
@@ -38,3 +54,10 @@ npx tsc --noEmit -p .
 npm run test:viewer
 npm run build
 ```
+
+Run the browser checks on a local build with Chromium installed. In one terminal run
+`npm run start -- -H 127.0.0.1 -p 3303` after the build. In another run `npm run test:cinema`.
+Set `ZUIMI_BROWSER_PATH` to use a system Chromium executable, or install the Playwright
+browser with `npx playwright install chromium`. The tests use fixture accounts and intercept
+viewer and waitlist requests. Verify real media delivery and payment settlement separately
+in a configured test environment.
