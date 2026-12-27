@@ -119,3 +119,20 @@
 @media (prefers-reduced-motion: reduce) {
   .zv .spotlight *, .zv .backdrops .current img { animation: none; transition: none; }
 }
+
+.spotlight .reel button { position: relative; }
+.spotlight .reel .pause-reel { display: grid; place-items: center; width: 38px; height: 44px; opacity: 1; }
+.spotlight .reel-time {
+  position: absolute;
+  inset: auto 6px 5px;
+  height: 2px;
+  background: var(--gold);
+  transform-origin: left;
+  animation: film-time 16.5s linear both;
+}
+@keyframes film-time { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.spotlight:is([data-playing=false], :has(.billing:hover, .billing:focus-within)) .reel-time,
+.zv .spotlight[data-playing=false] .backdrops .current img { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .spotlight .reel-time, .spotlight .reel .pause-reel { display: none; }
+}

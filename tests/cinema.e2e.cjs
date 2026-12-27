@@ -113,3 +113,16 @@ test("Spotlight respects ownership, confirms a purchase and handles unavailable 
   assert.equal(await hero.getByText("Watch trailer").count(), 0);
   await fits(page);
 });
+
+test("Reduced motion disables rotation while manual selection and pause still work", async t => {
+  const page = await viewer(t, [film("a"), film("b", { title: "Night Bus" })]);
+  const select = page.getByRole("button", { name: "Show The Weaver" });
+  await select.waitFor();
+  assert.equal(await page.locator(".reel-time").count(), 0);
+  await select.press("ArrowLeft");
+  await page.getByRole("heading", { name: "Night Bus" }).waitFor();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.getByRole("button", { name: "Pause slideshow" }).click();
+  await page.getByRole("button", { name: "Play slideshow" }).waitFor();
+  assert.equal(await page.locator(".reel-time").evaluate(el => getComputedStyle(el).animationPlayState), "paused");
+});

@@ -1,8 +1,8 @@
 "use client";
 
-import { Info, Play, Sun, Ticket } from "lucide-react";
+import { Info, Pause, Play, Sun, Ticket } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import BuyDialog from "@/components/viewer/film/BuyDialog";
 import { FilmMeta } from "@/components/viewer/film/FilmCard";
@@ -29,12 +29,58 @@ export default function Spotlight({ films }: { films: Film[] }) {
   const [dialog, show] = useState<{ kind: "buy" | "trailer"; film: Film } | null>(null);
   const ownership = useOwnedIds();
   const film = films.find(item => item.id === selected) ?? films[0];
+  const root = useRef<HTMLElement>(null);
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const [paused, pause] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const [reduced, reduce] = useState(false);
+  useEffect(() => {
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const preferences = () => reduce(motion.matches);
+    const visibility = () => setHidden(document.hidden);
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
+    observer.observe(root.current!);
+    preferences();
+    visibility();
+    motion.addEventListener("change", preferences);
+    document.addEventListener("visibilitychange", visibility);
+    return () => {
+      observer.disconnect();
+      motion.removeEventListener("change", preferences);
+      document.removeEventListener("visibilitychange", visibility);
+    };
+  }, []);
+  const advance = (by: number) => {
+    const index = films.indexOf(film);
+    select(films[(index + by + films.length) % films.length].id);
+  };
+  const playing = visible && !hidden && !paused && !dialog && !reduced;
   const owned = ownership.ids.has(film.id);
   const detail = `/test/films/${film.id}`;
 
   return (
     <>
-      <section className="spotlight" aria-label="Featured films">
+      <section
+        ref={root}
+        className="spotlight"
+        aria-label="Featured films"
+        data-playing={playing}
+        onKeyDown={event => {
+          if (event.key === "ArrowRight") advance(1);
+          if (event.key === "ArrowLeft") advance(-1);
+        }}
+        onTouchStart={({ touches }) => {
+          start.current = touches.length === 1 ? { x: touches[0].clientX, y: touches[0].clientY } : null;
+        }}
+        onTouchEnd={({ changedTouches }) => {
+          if (!start.current) return;
+          const dx = changedTouches[0].clientX - start.current.x;
+          const dy = changedTouches[0].clientY - start.current.y;
+          start.current = null;
+          if (Math.abs(dx) > Math.max(48, Math.abs(dy) * 1.5)) advance(dx < 0 ? 1 : -1);
+        }}
+      >
         <div className="backdrops" aria-hidden="true">
           {films.map(item => (
             <Art key={item.id} src={filmArt(item)} className={item.id === film.id ? "current" : ""} />
@@ -68,6 +114,12 @@ export default function Spotlight({ films }: { films: Film[] }) {
         </div>
         {films.length > 1 && (
           <div className="reel" role="group" aria-label="Choose a featured film">
+            {!reduced && (
+              <button className="pause-reel" type="button" aria-label={paused ? "Play slideshow" : "Pause slideshow"}
+                onClick={() => pause(!paused)}>
+                {paused ? <Play size={16} fill="currentColor" /> : <Pause size={16} fill="currentColor" />}
+              </button>
+            )}
             {films.map(item => (
               <button
                 type="button"
@@ -77,6 +129,9 @@ export default function Spotlight({ films }: { films: Film[] }) {
                 onClick={() => select(item.id)}
               >
                 <Art src={filmArt(item)} />
+                {item.id === film.id && !reduced && (
+                  <span className="reel-time" onAnimationEnd={() => advance(1)} />
+                )}
               </button>
             ))}
           </div>
