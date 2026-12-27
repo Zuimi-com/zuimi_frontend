@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo } from "react";
 
+import CommunityPick from "@/components/viewer/home/CommunityPick";
 import ContinueWatching from "@/components/viewer/home/ContinueWatching";
 import { PosterShelf } from "@/components/viewer/home/Shelf";
 import Spotlight from "@/components/viewer/home/Spotlight";
@@ -30,6 +31,7 @@ function Rails({ films }: { films: Film[] }) {
         <ContinueWatching films={films} ownedIds={ids} />
         <PosterShelf title="My Movies" films={films.filter((film) => ids.has(film.id))} ownedIds={ids} />
         <PosterShelf title="New on Zuimi" films={newest} ownedIds={ids} />
+        <CommunityPick films={films} />
         <PosterShelf title="Your favourites" films={films.filter((film) => savedIds.has(film.id))} ownedIds={ids} />
         {recommended.some(film => !newest.some(item => item.id === film.id)) && (
           <PosterShelf title="Recommended for you" films={recommended.slice(0, 12)} ownedIds={ids} />

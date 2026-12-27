@@ -48,7 +48,7 @@ test("The welcome screen preserves film deep links for both account paths", asyn
   await fits(page);
 });
 
-async function viewer(t, films = [], purchases = []) {
+async function viewer(t, films = [], purchases = [], posts = []) {
   const page = await open(t, 350);
   await page.context().addCookies([{ name: "zuimi_viewer_access", value: "local-fixture", url: baseURL }]);
   const responses = {
@@ -60,7 +60,7 @@ async function viewer(t, films = [], purchases = []) {
     wallet: { balance: "120", user: "viewer" },
     notifications: { unread_count: 1, results: [] },
     "community/notifications/unread-count": { count: 0 },
-    "community/feed": { results: [], next: null },
+    "community/feed": { results: posts, next: null },
   };
   await page.route("**/api/viewer/**", route => {
     const path = new URL(route.request().url()).pathname.replace("/api/viewer/backend/", "");
@@ -186,4 +186,16 @@ test("Browse by genre links keep the chosen filter while searching", async t => 
   await page.getByText("1 film for “weav”").waitFor();
   await page.getByRole("button", { name: "All films" }).click();
   await page.getByText("2 films for “weav”").waitFor();
+});
+
+test("The community feature excludes spoilers even when featured", async t => {
+  const post = { film: { id: "a" }, author: { display_name: "Viewer" }, featured: true };
+  const page = await viewer(t, [film("a")], [], [
+    { ...post, id: "1", spoiler: true, title: "Hidden ending" },
+    { ...post, id: "2", concealed: true, title: "Hidden scene" },
+    { ...post, id: "3", title: "Costume design" },
+  ]);
+  const link = page.getByRole("link", { name: "Join the conversation" });
+  assert.equal(await link.getAttribute("href"), "/test/community/posts/3");
+  assert.equal(await page.getByText(/^Hidden/).count(), 0);
 });

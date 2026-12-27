@@ -73,3 +73,25 @@
 .resume-card svg { flex: none; border: 1px solid #fffb; border-radius: 50%; padding: 9px; align-self: flex-end; }
 .resume-card .elapsed { position: absolute; inset: auto 6% 5%; height: 3px; background: #fff6; }
 .resume-card .elapsed div { background: var(--gold); height: 100%; }
+
+.zv .community-pick {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin: 12px var(--pad) 42px;
+  border-radius: 16px;
+  padding: clamp(24px, 4vw, 70px);
+  color: white;
+  background: #141519;
+}
+.zv .community-pick .art { position: absolute; z-index: -1; inset: 0; }
+.community-pick .art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(95deg, #0a0b0dfc, #0a0b0dcf 48%, #090a0c44);
+}
+.zv .community-pick .btn { border-radius: 99px; }
+@media (max-width: 800px) {
+  .community-pick .art::after { background: #090a0cc9; }
+}
