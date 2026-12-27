@@ -4,19 +4,23 @@ import { filmArt, filmGenres, filmLength, filmPrice, filmYear } from "@/lib/view
 import type { Film } from "@/lib/viewer/types";
 
 import { Art } from "../ui";
+import ShareFilm from "./ShareFilm";
 
 export function FilmCard({ film, owned }: { film: Film; owned?: boolean }) {
   return (
-    <Link href={`/test/films/${film.id}`} className="card">
-      <Art src={filmArt(film)} />
-      <span className="mt-2.5 flex items-baseline gap-2">
-        <span className="grow font-semibold leading-snug break">{film.title}</span>
-        <span className="whitespace-nowrap text-sm font-semibold" style={owned ? { color: "var(--good)" } : undefined}>
-          {owned ? "Owned" : filmPrice(film)}
+    <article className="relative min-w-0">
+      <Link href={`/test/films/${film.id}`} className="card">
+        <Art src={filmArt(film)} />
+        <span className="mt-2.5 flex items-baseline gap-2">
+          <span className="grow font-semibold leading-snug break">{film.title}</span>
+          <span className="whitespace-nowrap text-sm font-semibold" style={owned ? { color: "var(--good)" } : undefined}>
+            {owned ? "Owned" : filmPrice(film)}
+          </span>
         </span>
-      </span>
-      <span className="mut small mt-0.5 block">{[filmGenres(film), filmYear(film)].filter(Boolean).join(" · ")}</span>
-    </Link>
+        <span className="mut small mt-0.5 block">{[filmGenres(film), filmYear(film)].filter(Boolean).join(" · ")}</span>
+      </Link>
+      <ShareFilm film={film} placement="card" />
+    </article>
   );
 }
 

@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { ReactNode, useEffect, useRef, useState } from "react";
 
+import ShareFilm from "@/components/viewer/film/ShareFilm";
 import SaveFilm from "@/components/viewer/film/SaveFilm";
 import { Art } from "@/components/viewer/ui";
 import { filmGenres, filmLength, filmPrice } from "@/lib/viewer/format";
@@ -64,6 +65,7 @@ export function PosterShelf({ title, films, ownedIds }: { title: string; films: 
             <span className="mut small">{[filmGenres(film), film.duration && filmLength(film.duration)].filter(Boolean).join(" · ")}</span>
           </Link>
           <SaveFilm film={film} />
+          <ShareFilm film={film} placement="card" />
         </article>
       ))}
     </Shelf>

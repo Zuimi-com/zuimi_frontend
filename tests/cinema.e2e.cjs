@@ -369,3 +369,21 @@ test("The spotlight quote composer keeps the selected film while typing and film
   assert.equal(writes[1].method, "PUT");
   await fits(page);
 });
+
+test("Reposting a film from a poster stays on the page and matches Discover", async t => {
+  const page = await viewer(t, [sharedFilm]);
+  const writes = await interceptShares(page, "film/movie");
+  const shelf = page.getByRole("region", { name: "New on Zuimi" });
+  await shelf.getByRole("button", { name: "Repost or quote film" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Repost", exact: true }).click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.equal(new URL(page.url()).pathname, "/test");
+  await page.getByRole("link", { name: "Discover", exact: true }).click();
+  await page.getByRole("heading", { name: "Discover", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Repost or quote film" }).click();
+  await dialog.getByRole("button", { name: "Undo repost" }).click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.deepEqual(writes.map(w => w.method), ["PUT", "DELETE"]);
+  await fits(page);
+});

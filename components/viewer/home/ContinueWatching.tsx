@@ -4,6 +4,7 @@ import { Play } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import ShareFilm from "@/components/viewer/film/ShareFilm";
 import { Art } from "@/components/viewer/ui";
 import { filmArt } from "@/lib/viewer/format";
 import { useWallet } from "@/lib/viewer/queries";
@@ -32,18 +33,21 @@ export default function ContinueWatching({ films, ownedIds }: { films: Film[]; o
     if (!film?.watchable_on_web || !ownedIds.has(id)) return null;
     const remaining = Math.ceil((duration - seconds) / 60);
     return (
-      <Link key={id} href={`/test/watch/${id}`} className="resume-card"
-        aria-label={`Resume ${film.title}, ${remaining} min left`}>
-        <Art src={filmArt(film)} />
-        <div className="resume-caption">
-          <Play size={36} fill="currentColor" />
-          <div className="min-w-0">
-            <h3 className="truncate">{film.title}</h3>
-            <span>{remaining} min left</span>
+      <article key={id}>
+        <Link href={`/test/watch/${id}`} className="resume-card relative block"
+          aria-label={`Resume ${film.title}, ${remaining} min left`}>
+          <Art src={filmArt(film)} />
+          <div className="resume-caption">
+            <Play size={36} fill="currentColor" />
+            <div className="min-w-0">
+              <h3 className="truncate">{film.title}</h3>
+              <span>{remaining} min left</span>
+            </div>
           </div>
-        </div>
-        <div className="elapsed"><div style={{ width: `${100 * seconds / duration}%` }} /></div>
-      </Link>
+          <div className="elapsed"><div style={{ width: `${100 * seconds / duration}%` }} /></div>
+        </Link>
+        <ShareFilm film={film} placement="card" />
+      </article>
     );
   }).filter(Boolean);
   return cards.length ? <Shelf title="Continue watching" wide>{cards}</Shelf> : null;
