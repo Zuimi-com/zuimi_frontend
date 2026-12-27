@@ -5,10 +5,10 @@ import xIcon from "@/public/X.svg";
 import instagramIcon from "@/public/Instagram.svg";
 
 const navLinks = [
-  { href: "#about", label: "About" },
-  { href: "#contact", label: "Contact" },
-  { href: "#features", label: "Features" },
-  { href: "/creators/apply/", label: "For Filmmakers" },
+  { href: "#about", label: "For creators" },
+  { href: "#contact", label: "Waitlist" },
+  { href: "#features", label: "How it works" },
+  { href: "/test", label: "Enter cinema" },
 ];
 
 const socialLinks = [
@@ -21,8 +21,6 @@ export const Footer = () => {
   return (
     <footer className="bg-black px-6 py-10 ">
       <div className="relative py-10 md:mx-[39.5px]">
-        <div className="block absolute z-100 bottom-0 h-1  gradient w-full left-0 right-0" />
-        <div className="absolute z-100 top-0 h-1  gradient w-full left-0 right-0" />
         <div className="max-w-7xl mx-auto flex flex-col gap-8 md:flex-row items-center justify-center md:justify-between">
           {/* Logo */}
           <div className="flex items-center">
@@ -72,7 +70,7 @@ export const Footer = () => {
       </div>
 
       {/* Bottom text */}
-      <div className="mt-8 text-center text-[8px] md:text-[16px] text-white">
+      <div className="mt-8 text-center text-xs md:text-[16px] text-white">
         <span className="md:hidden">
           © 2026 Zuimi. All rights reserved.
           <br />
