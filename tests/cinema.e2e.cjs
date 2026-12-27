@@ -382,6 +382,27 @@ test("My own post menu opens the composer directly on cards and post details", a
   await fits(page);
 });
 
+test("My posts lets me quote an older post missing from the feed", async t => {
+  const page = await community(t);
+  await page.route("**/backend/community/profiles/viewer", route => route.fulfill({
+    json: { ...myPost.author, bio: "", follower_count: 0, following_count: 0 },
+  }));
+  await page.route("**/backend/community/posts?author=viewer&*", route =>
+    route.fulfill({ json: { results: [myPost], next: null } }));
+  const writes = await interceptShares(page, "post/entry");
+  await page.getByRole("link", { name: "My posts" }).click();
+  await page.waitForURL("**/community/people/viewer");
+  await page.getByRole("button", { name: "Options for this post" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Quote post" }).click();
+  await dialog.getByText(myPost.body).waitFor();
+  await dialog.getByLabel("Your thoughts").fill("A year later");
+  await dialog.getByRole("button", { name: "Post quote" }).click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.deepEqual(writes, [{ method: "POST", body: { body: "A year later", spoiler: false } }]);
+  await fits(page);
+});
+
 test("A quoted reply targets the comment itself and a failed quote retains its draft", async t => {
   const page = await community(t);
   const writes = await interceptShares(page, "comment/reply");
