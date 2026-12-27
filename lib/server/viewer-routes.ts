@@ -36,6 +36,7 @@ const ROUTES = [
   route("GET POST", "community/(posts|comments|reports|verification-requests)"),
   route("GET PATCH DELETE", `community/(posts|comments)/${ID}`),
   route("PUT DELETE", `community/(posts|comments)/${ID}/like`),
+  route("GET PUT POST DELETE", `community/posts/repost/(film|post|comment)/${ID}`),
   route("PATCH", "community/profiles/me"),
   route("GET", `community/profiles/${ID}(/followers|/following)?`),
   route("PUT DELETE", `community/profiles/${ID}/(follow|block)`),
