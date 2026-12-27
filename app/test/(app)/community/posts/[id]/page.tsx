@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import ContentMenu, { reportFailure } from "@/components/viewer/community/ContentMenu";
 import { AuthorLine, LikeButton } from "@/components/viewer/community/parts";
+import { SharePost } from "@/components/viewer/community/RepostButton";
 import SourceCard from "@/components/viewer/community/SourceCard";
 import Thread from "@/components/viewer/community/Thread";
 import { shareLink } from "@/components/viewer/share";
@@ -47,7 +48,8 @@ function PostDetails({ post }: { post: Post }) {
           </button>
         </div>
       )}
-      <div className="mb-6 flex gap-2 border-y border-[var(--line)] py-1">
+      <div className="mb-6 flex flex-wrap gap-2 border-y border-[var(--line)] py-1">
+        <SharePost post={post} />
         <LikeButton target={target} liked={post.liked} count={post.reaction_count} />
         <button
           type="button"

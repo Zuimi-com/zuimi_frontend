@@ -285,3 +285,42 @@ test("A quoted reply keeps its author, opens the exact comment and hides inacces
   assert.equal(await link.getAttribute("href"), "/test/community/posts/entry");
   await fits(page);
 });
+
+async function interceptShares(page, source) {
+  const writes = [];
+  let active = false;
+  await page.route("**/backend/community/posts/repost/" + source, route => {
+    const method = route.request().method();
+    if (method === "GET") return route.fulfill({ json: { reposted: active, count: Number(active) } });
+    writes.push({ method, body: route.request().postDataJSON() });
+    if (method === "DELETE") {
+      active = false;
+      return route.fulfill({ status: 204 });
+    }
+    if (method === "PUT") active = true;
+    return route.fulfill({ status: 201, json: { ...sharedPost, id: "new" } });
+  });
+  return writes;
+}
+
+test("Community posts can be reposted immediately, undone or quoted with a spoiler", async t => {
+  const page = await community(t);
+  const writes = await interceptShares(page, "post/entry");
+  const trigger = page.getByRole("button", { name: "Repost or quote post" });
+  const dialog = page.getByRole("dialog");
+  for (const name of ["Repost", "Undo repost", "Quote"]) {
+    await trigger.click();
+    await dialog.getByRole("button", { name, exact: true }).click();
+    if (name !== "Quote") await dialog.waitFor({ state: "hidden" });
+  }
+  const submit = dialog.getByRole("button", { name: "Post quote" });
+  await dialog.getByLabel("Your thoughts").fill("   ");
+  assert.equal(await submit.isEnabled(), false);
+  await dialog.getByLabel("Your thoughts").fill("  A great scene  ");
+  await dialog.getByLabel("Contains a spoiler").check();
+  await submit.click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.deepEqual(writes.map(w => w.method), ["PUT", "DELETE", "POST"]);
+  assert.deepEqual(writes[2].body, { body: "A great scene", spoiler: true });
+  await fits(page);
+});

@@ -9,6 +9,7 @@ import { timeAgo } from "@/lib/viewer/format";
 import type { Author, Post, Target } from "@/lib/viewer/types";
 
 import { Avatar } from "../ui";
+import { SharePost } from "@/components/viewer/community/RepostButton";
 import SourceCard from "./SourceCard";
 import ContentMenu, { reportFailure } from "./ContentMenu";
 
@@ -106,6 +107,7 @@ export function PostCard({ post, showFilm = true }: { post: Post; showFilm?: boo
       </Link>
       {post.source && !post.concealed && <SourceCard film={post.film} source={post.source} />}
       <div className="-mb-2 -ml-3 mt-2.5 flex flex-wrap items-center gap-0.5">
+        <SharePost post={post} />
         <LikeButton target={{ kind: "post", id: post.id }} liked={post.liked} count={post.reaction_count} />
         <Link href={`/test/community/posts/${post.id}`} className="btn sm quiet num" aria-label={`Comments, ${post.reply_count}`}>
           <MessageSquare size={20} /> {post.reply_count}
