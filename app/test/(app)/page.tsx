@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo } from "react";
 
 import ContinueWatching from "@/components/viewer/home/ContinueWatching";
@@ -16,13 +17,9 @@ function Rails({ films }: { films: Film[] }) {
   const { savedIds } = useLibrary();
   const recommended = useRecommended().data ?? [];
 
-  const genres = useMemo(() => {
-    const groups = new Map<string, Film[]>();
-    for (const film of films) {
-      for (const genre of film.genre_profiles_data) groups.set(genre.name, [...(groups.get(genre.name) ?? []), film]);
-    }
-    return [...groups].filter(([, items]) => items.length > 1).sort((a, b) => b[1].length - a[1].length).slice(0, 5);
-  }, [films]);
+  const genres = useMemo(() => [...new Set(films.flatMap(film =>
+    film.genre_profiles_data.map(genre => genre.name),
+  ))].sort(), [films]);
   const newest = useMemo(() => [...films].sort((a, b) => b.release_date.localeCompare(a.release_date)).slice(0, 12), [films]);
 
   if (!films.length) return <p className="page mut">Films are on their way. Check back soon.</p>;
@@ -37,9 +34,19 @@ function Rails({ films }: { films: Film[] }) {
         {recommended.some(film => !newest.some(item => item.id === film.id)) && (
           <PosterShelf title="Recommended for you" films={recommended.slice(0, 12)} ownedIds={ids} />
         )}
-        {genres.map(([name, items]) => (
-          <PosterShelf key={name} title={name} films={items.slice(0, 12)} ownedIds={ids} />
-        ))}
+        {genres.length > 0 && (
+          <section className="px-[var(--pad)]" aria-label="Browse by genre">
+            <h2 className="h2 mb-4">Browse by genre</h2>
+            <div className="flex flex-wrap gap-2">
+              {genres.map(name => (
+                <Link key={name} href={`/test/discover?genre=${encodeURIComponent(name)}`}
+                  className="inline-flex min-h-11 items-center rounded-full border border-[var(--line2)] px-5 hover:bg-[var(--s2)]">
+                  {name}
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
     </>
   );

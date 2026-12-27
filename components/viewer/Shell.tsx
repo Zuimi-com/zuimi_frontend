@@ -45,7 +45,8 @@ function subPageTitle(pathname: string) {
 function SearchBox() {
   const router = useRouter();
   const pathname = usePathname();
-  const current = useSearchParams().get("q") ?? "";
+  const params = useSearchParams();
+  const current = params.get("q") ?? "";
   const [value, setValue] = useState(current);
   const input = useRef<HTMLInputElement>(null);
   // While someone types, the address follows the box and never the other way round.
@@ -63,7 +64,9 @@ function SearchBox() {
         placeholder="Films, genres, cast"
         onChange={(event) => {
           setValue(event.target.value);
-          const target = `/test/discover?q=${encodeURIComponent(event.target.value)}`;
+          const next = new URLSearchParams(pathname === "/test/discover" ? params : undefined);
+          next.set("q", event.target.value);
+          const target = `/test/discover?${next}`;
           if (pathname === "/test/discover") router.replace(target, { scroll: false });
           else router.push(target);
         }}

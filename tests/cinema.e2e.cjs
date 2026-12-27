@@ -174,3 +174,16 @@ test("Continue watching shows only unfinished, owned, web-playable titles", asyn
   assert.equal(await resume.getAttribute("href"), "/test/watch/a");
   assert.equal(await shelf.getByRole("link").count(), 1);
 });
+
+test("Browse by genre links keep the chosen filter while searching", async t => {
+  const page = await viewer(t, [film("a"), film("b", { genre_profiles_data: [{ id: "g2", name: "Crime & Mystery" }] })]);
+  await page.getByRole("link", { name: "Crime & Mystery", exact: true }).click();
+  const filter = page.getByRole("button", { name: "Crime & Mystery", pressed: true });
+  await filter.waitFor();
+  await page.getByRole("searchbox").fill("weav");
+  await page.waitForURL(/q=weav/);
+  await filter.waitFor();
+  await page.getByText("1 film for “weav”").waitFor();
+  await page.getByRole("button", { name: "All films" }).click();
+  await page.getByText("2 films for “weav”").waitFor();
+});

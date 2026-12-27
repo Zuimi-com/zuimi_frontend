@@ -12,11 +12,19 @@ import type { Film } from "@/lib/viewer/types";
 
 function Results({ films, query }: { films: Film[]; query: string }) {
   const { ids } = useOwnedIds();
-  const [genre, setGenre] = useState("");
+  const router = useRouter();
+  const params = useSearchParams();
   const genres = useMemo(
     () => [...new Set(films.flatMap((film) => film.genre_profiles_data.map((item) => item.name)))].sort(),
     [films],
   );
+  const genre = genres.find(item => item === params.get("genre")) || "";
+  const setGenre = (name: string) => {
+    const next = new URLSearchParams(params);
+    if (name) next.set("genre", name);
+    else next.delete("genre");
+    router.replace(`/test/discover?${next}`, { scroll: false });
+  };
   const found = searchFilms(films, query).filter(
     (film) => !genre || film.genre_profiles_data.some((item) => item.name === genre),
   );
@@ -44,7 +52,8 @@ function Results({ films, query }: { films: Film[]; query: string }) {
 function Discover() {
   const router = useRouter();
   const films = useFilms();
-  const fromUrl = useSearchParams().get("q") ?? "";
+  const params = useSearchParams();
+  const fromUrl = params.get("q") ?? "";
   // The phone box keeps its own text; the desktop header writes to the address.
   const [typed, setTyped] = useState<string | null>(null);
   const query = typed ?? fromUrl;
@@ -63,7 +72,9 @@ function Discover() {
           onBlur={() => setTyped(null)}
           onChange={(event) => {
             setTyped(event.target.value);
-            router.replace(`/test/discover?q=${encodeURIComponent(event.target.value)}`, { scroll: false });
+            const next = new URLSearchParams(params);
+            next.set("q", event.target.value);
+            router.replace(`/test/discover?${next}`, { scroll: false });
           }}
         />
       </label>
