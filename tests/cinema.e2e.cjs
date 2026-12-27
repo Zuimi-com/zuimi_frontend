@@ -357,7 +357,7 @@ test("The spotlight quote composer keeps the selected film while typing and film
   await hero.getByRole("button", { name: "Repost or quote film" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Quote" }).click();
-  await dialog.getByText("The Weaver").waitFor();
+  await dialog.getByText("The Weaver", { exact: true }).waitFor();
   await dialog.getByLabel("Your thoughts").fill("A film worth seeing.");
   await dialog.getByRole("button", { name: "Post quote" }).click();
   await dialog.waitFor({ state: "hidden" });
@@ -386,4 +386,30 @@ test("Reposting a film from a poster stays on the page and matches Discover", as
   await dialog.waitFor({ state: "hidden" });
   assert.deepEqual(writes.map(w => w.method), ["PUT", "DELETE"]);
   await fits(page);
+});
+
+test("Late recommendations cannot switch a film mid-quote and cancellation sends nothing", async t => {
+  const page = await viewer(t, [sharedFilm]);
+  const writes = await interceptShares(page, "film/movie");
+  let release;
+  const response = new Promise(resolve => { release = resolve; });
+  await page.route("**/backend/movies/recommendations?*", async route => {
+    await response;
+    await route.fulfill({ json: [film("other", { title: "A different film" }), sharedFilm] });
+  });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  const hero = page.getByRole("region", { name: "Featured films" });
+  await hero.getByRole("button", { name: "Repost or quote film" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Quote" }).click();
+  await dialog.getByLabel("Your thoughts").fill("Draft for The Weaver");
+  release();
+  await hero.locator(".reel").waitFor();
+  await dialog.getByText("The Weaver", { exact: true }).waitFor();
+  await dialog.getByLabel("Your thoughts").press("ArrowLeft");
+  assert.equal(await dialog.getByLabel("Your thoughts").inputValue(), "Draft for The Weaver");
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  await hero.getByRole("heading", { name: "A different film" }).waitFor();
+  assert.deepEqual(writes, []);
 });

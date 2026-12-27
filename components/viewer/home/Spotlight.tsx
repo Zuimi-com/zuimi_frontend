@@ -30,10 +30,11 @@ export default function Spotlight({ films }: { films: Film[] }) {
   const [selected, select] = useState<string>();
   const [dialog, show] = useState<{ kind: "buy" | "trailer"; film: Film } | null>(null);
   const ownership = useOwnedIds();
-  const film = films.find(item => item.id === selected) ?? films[0];
+  // A late recommendations response must not replace an open quote or its draft.
+  const [sharing, setSharing] = useState<Film | null>(null);
+  const film = sharing ?? films.find(item => item.id === selected) ?? films[0];
   const root = useRef<HTMLElement>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
-  const [sharing, setSharing] = useState(false);
   const [paused, pause] = useState(false);
   const [visible, setVisible] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -115,7 +116,7 @@ export default function Spotlight({ films }: { films: Film[] }) {
               <Link href={detail}><Info />Details</Link>
             )}
             <SaveFilm key={film.id} film={film} />
-            <ShareFilm film={film} placement="spotlight" onOpenChange={setSharing} />
+            <ShareFilm film={film} placement="spotlight" onOpenChange={open => setSharing(open ? film : null)} />
           </div>
         </div>
         {films.length > 1 && (

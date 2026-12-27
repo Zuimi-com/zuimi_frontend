@@ -28,6 +28,7 @@ export default function RepostButton({ source, film, className = "btn sm quiet",
   const { status, publish } = useRepost(source, Boolean(host));
   const already = status.data?.reposted;
   const noun = source.kind;
+  const inherited = source.kind !== "film" && source.spoiler;
   const close = () => {
     setHost(null);
     onOpenChange?.(false);
@@ -49,7 +50,6 @@ export default function RepostButton({ source, film, className = "btn sm quiet",
     });
   };
   const action = already ? "Undo repost" : "Repost";
-  const inherited = source.kind !== "film" && source.spoiler;
   return (
     <>
       <button type="button" className={className} aria-haspopup="dialog" aria-expanded={Boolean(host)}
