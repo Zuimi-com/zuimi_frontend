@@ -57,6 +57,7 @@ export default function Commands({ quick = false }: { quick?: boolean }) {
   useEffect(() => {
     if (quick || isPlayback) return;
     function key(event: KeyboardEvent) {
+      if (event.target instanceof HTMLElement && event.target.isContentEditable) return;
       if (
         (event.ctrlKey || event.metaKey) &&
         event.key.toLowerCase() === "k" &&

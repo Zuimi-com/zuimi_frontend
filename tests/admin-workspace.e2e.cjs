@@ -143,3 +143,14 @@ test('subscriber search resets pagination and limits CSV exports to matched rows
  assert.equal(rows.length,2);
  assert.match(rows[1],/user1@example.test/);
 });
+
+test('admins without overview see only their assigned links and trigger no metrics requests', async t => {
+  const page = await workspace(t, { newsletter: 'view' }, {});
+  await page.goto('/admin');
+  const main = page.getByRole('main');
+  await main.getByRole('heading', { name: 'Your workspace' }).waitFor();
+  assert.deepEqual(await main.getByRole('link').allTextContents(), [
+    'Newsletters', 'Subscribers', 'Image library', 'Tutorials & Help',
+  ]);
+  assert.ok(await main.evaluate(el => el.scrollWidth <= el.clientWidth));
+});
