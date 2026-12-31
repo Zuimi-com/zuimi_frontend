@@ -94,6 +94,13 @@ export const useLimitUser = () => useUserChange<{ kind: LimitKind; days?: number
 export const useLiftLimit = () => useUserChange<{ kind: LimitKind }>("lift");
 /** A minus removes tokens. */
 export const useCorrectBalance = () => useUserChange<{ amount: string }>("wallet");
+/** Films that can be given, by title. The catalog list needs an access level the Support role does not have. */
+export const useSupportFilms = (enabled: boolean) =>
+  useQuery({
+    queryKey: [SUPPORT, "films"],
+    enabled,
+    queryFn: () => fetchSupport<{ id: string; title: string }[]>("films/"),
+  });
 export const useGiveFilm = () => useUserChange<{ film: string }>("film");
 export const useVerifyEmail = () => useUserChange("verify-email");
 export const useTurnOffTwoStep = () => useUserChange("two-step");

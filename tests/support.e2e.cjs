@@ -395,7 +395,7 @@ test("support without catalog access gives a film by title, and phone sign-ups c
         "support/users": list(phone),
         "support/users/u1": phone,
         "support/users/u1/film": phone,
-        movies: [{ id: "f1", title: "Lagos Nights" }],
+        "support/films": [{ id: "f1", title: "Lagos Nights" }],
       })[key],
   );
   await page.goto("/admin/support/users?id=u1");
