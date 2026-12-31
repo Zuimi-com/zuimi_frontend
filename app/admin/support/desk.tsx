@@ -4,7 +4,7 @@ import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { ArrowLeft, ChevronLeft, ChevronRight, RefreshCw, Search, X, Inbox } from "lucide-react";
 import { useAdminAuth } from "@/features/dashboard/context/admin-auth-context";
 import { hasAdminPermission } from "@/features/dashboard/permissions";
-import { refused, supportErrorText, type Page } from "@/features/dashboard/service/support/shared";
+import { notFound, refused, supportErrorText, type Page } from "@/features/dashboard/service/support/shared";
 import { useAdminTutorial } from "@/components/admin/tutorials/AdminTutorialProvider";
 import toast from "react-hot-toast";
 
@@ -128,6 +128,11 @@ export function List({
   selected?: boolean;
 }) {
   const data = query.data;
+  // Settling the last item on a page leaves that page empty, and the server then answers 404.
+  const pastTheEnd = page > 1 && notFound(query.error);
+  useEffect(() => {
+    if (pastTheEnd) onPage(page - 1);
+  }, [pastTheEnd, page, onPage]);
   return (
     <section className="sd-panel sd-list" aria-label="Results" data-selected={selected}>
       <div className="sd-tools">

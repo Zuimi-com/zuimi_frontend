@@ -42,8 +42,12 @@ export function useSupportMutation<Input, Result>(change: (input: Input) => Prom
 }
 
 /** The server answered and refused, such as 403 or 404. Asking again gives the same answer. */
-export const refused = (error: unknown) =>
-  axios.isAxiosError(error) && !!error.response && error.response.status >= 400 && error.response.status < 500;
+export const refused = (error: unknown) => {
+  const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+  return status !== undefined && status >= 400 && status < 500;
+};
+
+export const notFound = (error: unknown) => axios.isAxiosError(error) && error.response?.status === 404;
 
 /** The server's own explanation, such as how many tokens may still be given today. */
 export function supportErrorText(error: unknown) {
