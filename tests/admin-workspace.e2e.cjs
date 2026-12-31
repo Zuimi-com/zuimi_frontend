@@ -128,3 +128,18 @@ test('a creator deep link expands the record and keeps read-only review controls
  assert.ok(await page.getByLabel('Review status').isDisabled());
  assert.ok(await page.locator('main').evaluate(el=>el.scrollWidth<=el.clientWidth));
 });
+
+test('subscriber search resets pagination and limits CSV exports to matched rows',async t=>{
+ const page=await workspace(t,{newsletter:'view'},{'newsletter/waitlist':Array.from({length:35},(_,id)=>({
+  id:String(id),email:'user'+id+'@example.test',first_name:'Test',last_name:'Reader',subscribed_at:'2026-12-30T10:00:00Z'
+ }))});
+ await page.goto('/admin/subscribers');
+ await page.getByRole('button',{name:'Next',exact:true}).click();
+ assert.equal(await page.locator('main [aria-live]').innerText(),'26–35 of 35');
+ await page.getByLabel('Search subscribers').fill('user1@');
+ await page.getByText('user1@example.test').waitFor();
+ const [file]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Export CSV'}).click()]);
+ const rows=require('node:fs').readFileSync(await file.path(),'utf8').split('\r\n');
+ assert.equal(rows.length,2);
+ assert.match(rows[1],/user1@example.test/);
+});

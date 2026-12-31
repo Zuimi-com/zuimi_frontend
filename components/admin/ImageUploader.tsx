@@ -60,18 +60,18 @@ export default function ImageUploader() {
   };
 
   return (
-    <section className="mx-auto max-w-2xl rounded-xl border border-gray-100 bg-white p-6 shadow-md">
+    <section className="rounded-xl border border-slate-200 bg-white p-5">
       <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold">
         <ImageIcon className="h-5 w-5 text-gray-600" />
-        Upload Newsletter Images
+        Upload images
       </h2>
 
       <label
         data-tutorial="image-picker"
-        className="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-300 p-8 transition hover:border-orange-400"
+        className="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-300 p-8 transition hover:border-indigo-400 bg-indigo-50/40"
       >
         <UploadCloud className="mb-2 h-8 w-8 text-gray-400" />
-        <span className="text-sm text-gray-500">Click to choose images</span>
+        <span className="text-sm text-gray-500">Choose images</span>
         <span className="mt-1 text-xs text-gray-400">JPG, PNG, GIF, or WEBP · 5MB each</span>
         <input
           type="file"
