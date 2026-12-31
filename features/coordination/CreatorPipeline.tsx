@@ -1,4 +1,5 @@
 "use client";
+import { revealRecord } from "@/components/admin/workspace/target";
 import { useState } from "react";
 import { api, Application, label } from "./data";
 import { Panel, Pill, Stats } from "./ui";
@@ -166,7 +167,7 @@ function Review({
     ],
   ];
   return (
-    <details className="zb-review">
+    <details className="zb-review" id={`application-${a.id}`} ref={revealRecord} tabIndex={-1}>
       <summary>
         <div>
           {a.film_title}

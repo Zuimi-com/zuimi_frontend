@@ -1,4 +1,5 @@
 "use client";
+import { revealRecord } from "@/components/admin/workspace/target";
 
 import {
   CatalogGenre,
@@ -727,30 +728,29 @@ export default function MovieUploadSection() {
         aria-label="Movie upload workflow"
         className="grid gap-3 sm:grid-cols-3"
       >
-        {[
-          { title: "Add movie details", help: "Title, cast and artwork" },
-          {
-            title: "Upload full video",
-            help: "Choose the movie and its video file",
-          },
-          {
-            title: "Prepare & publish",
-            help: "Make the video ready for viewers",
-          },
-        ].map((item, index) => (
-          <li
-            key={item.title}
-            className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4"
-          >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-50 text-sm font-bold text-blue-700">
-              {index + 1}
-            </span>
-            <div>
-              <p className="text-sm font-semibold text-slate-900">
-                {item.title}
-              </p>
-              <p className="mt-1 text-xs text-slate-500">{item.help}</p>
-            </div>
+        {([
+          {id:"details",title:"Add a new movie", help:"Title, cast and artwork"},
+          {id:"video",title:"Upload video for a saved movie",help:"Source file and processing"},
+          {id:"queue",title:"Prepare & publish",help:"Check uploads and release versions"},
+        ] as const).map(({id,title,help},index)=>(
+          <li key={id}>
+            <button
+              type="button"
+              className="aw-stage"
+              data-tutorial={`movie-tab-${id}`}
+              aria-pressed={id === "queue" ? undefined : step === id}
+              disabled={isPlayback || createMovie.isPending || uploadAsset.isPending}
+              onClick={()=>{
+                if(id !== "queue") setStep(id);
+                else {
+                  queueHeading.current?.focus({preventScroll:true});
+                  queueHeading.current?.scrollIntoView({block:"start"});
+                }
+              }}
+            >
+              <span>{index + 1}</span>
+              <span>{title}<small>{help}</small></span>
+            </button>
           </li>
         ))}
       </ol>}
@@ -780,34 +780,12 @@ export default function MovieUploadSection() {
         </p>
       )}
       {canManage && <>
-      <div className="flex flex-wrap gap-2" aria-label="Choose upload task">
-        <button
-          data-tutorial="movie-tab-details"
-          type="button"
-          disabled={isPlayback || createMovie.isPending || uploadAsset.isPending}
-          aria-pressed={step === "details"}
-          onClick={() => setStep("details")}
-          className={`rounded-xl px-5 py-3 text-sm font-semibold ${step === "details" ? "bg-blue-700 text-white" : "border border-slate-300 bg-white text-slate-700"}`}
-        >
-          1. Add a new movie
-        </button>
-        <button
-          data-tutorial="movie-tab-video"
-          type="button"
-          disabled={isPlayback || createMovie.isPending || uploadAsset.isPending}
-          aria-pressed={step === "video"}
-          onClick={() => setStep("video")}
-          className={`rounded-xl px-5 py-3 text-sm font-semibold ${step === "video" ? "bg-blue-700 text-white" : "border border-slate-300 bg-white text-slate-700"}`}
-        >
-          2. Upload video for a saved movie
-        </button>
-      </div>
       <div>
         <section
           hidden={step !== "details"}
-          className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-lg shadow-slate-200/60"
+          className="overflow-hidden rounded-2xl border border-slate-200 bg-white"
         >
-          <div className="bg-linear-to-r from-slate-50 via-white to-blue-50 px-6 py-5">
+          <div className="border-b border-slate-100 px-6 py-5">
             <div className="flex items-center gap-3">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-100 text-blue-700">
                 <Video className="h-6 w-6" />
@@ -1173,7 +1151,7 @@ export default function MovieUploadSection() {
                     producersQuery.isPending ||
                     producersQuery.isError
                   }
-                  className="inline-flex items-center gap-2 rounded-lg bg-linear-to-r from-[#0f4ea8] to-[#1684ef] px-5 py-2.5 text-sm font-semibold text-white transition hover:brightness-105 disabled:opacity-50"
+                  className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:brightness-105 disabled:opacity-50"
                 >
                   {createMovie.isPending ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -1191,9 +1169,9 @@ export default function MovieUploadSection() {
 
         <section
           hidden={step !== "video"}
-          className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-lg shadow-slate-200/60"
+          className="overflow-hidden rounded-2xl border border-slate-200 bg-white"
         >
-          <div className="bg-linear-to-r from-slate-50 via-white to-emerald-50 px-6 py-5">
+          <div className="border-b border-slate-100 px-6 py-5">
             <div className="flex items-center gap-3">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
                 <Upload className="h-6 w-6" />
@@ -1414,6 +1392,7 @@ export default function MovieUploadSection() {
               return (
                 <article
                   key={asset.id}
+                  id={`asset-${asset.id}`} ref={revealRecord} tabIndex={-1}
                   className="rounded-2xl border border-slate-200 p-4 sm:p-5"
                 >
                   <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
