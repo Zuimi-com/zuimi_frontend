@@ -12,6 +12,10 @@ export default function AdminAuditPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const [search, setSearch] = useState("");
+  const matches = events.filter(event =>
+    [event.action,event.actor,event.target].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
+
   async function load(before?: number) {
     setLoading(true);
     setError("");
@@ -35,6 +39,10 @@ export default function AdminAuditPage() {
       <h1 className="text-3xl font-semibold tracking-tight">Audit history</h1>
       {error && <p role="alert" className="text-red-800">{error}</p>}
       {!loading && !error && events.length === 0 && <p>No admin actions have been recorded.</p>}
+      {events.length > 0 && <div className="aw-filters">
+        <input type="search" aria-label="Search loaded events" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search loaded events"/>
+        <span className="text-sm text-slate-600">{matches.length} of {events.length} loaded events</span>
+      </div>}
       {events.length > 0 && <div role="region" aria-label="Audit history table" tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-200 bg-white focus-visible:outline-2 focus-visible:outline-blue-500">
         <table className="w-full min-w-[36rem] text-left text-sm">
           <thead className="bg-slate-50"><tr>
@@ -44,7 +52,7 @@ export default function AdminAuditPage() {
             <th scope="col" className="px-4 py-3">Details</th>
           </tr></thead>
           <tbody className="divide-y divide-slate-100">
-            {events.map(event => <tr key={event.id} className="align-top">
+            {matches.map(event => <tr key={event.id} className="align-top">
               <td className="whitespace-nowrap px-4 py-3"><time dateTime={event.created_at}>{new Date(event.created_at).toLocaleString()}</time></td>
               <td className="px-4 py-3">{event.actor ?? "Former admin"}</td>
               <td className="px-4 py-3">{event.action.replace(/[._-]/g, " ")}</td>

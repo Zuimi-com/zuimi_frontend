@@ -80,10 +80,10 @@ export function NewsletterSendCard({
   };
 
   return (
-    <aside className="max-w-md space-y-6 bg-white">
+    <aside className="w-full min-w-0 space-y-4 xl:max-w-sm">
       <div
         data-tutorial="newsletter-recipients"
-        className="space-y-5 rounded-[14.78px] border p-5 pb-10"
+        className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5"
       >
         <div className="flex items-center gap-2 text-sm font-semibold text-gray-800">
           <Users />
@@ -95,14 +95,14 @@ export function NewsletterSendCard({
             {(isPlayback ? 2500 : subscribersCount).toLocaleString()}
           </span>
         </div>
-        <div className="rounded-lg bg-[#E8F3FD] px-4 py-3 text-sm text-[#1684EF]">
+        <div className="rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-800">
           The newsletter will be sent to every current subscriber.
         </div>
       </div>
 
       <div
         data-tutorial="newsletter-sender"
-        className="space-y-5 rounded-[14.78px] border p-5"
+        className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5"
       >
         <h3 className="text-sm font-semibold text-gray-800">Sender</h3>
         <label className="block space-y-1">
@@ -117,7 +117,7 @@ export function NewsletterSendCard({
 
       <div
         data-tutorial="newsletter-validation"
-        className="space-y-4 rounded-[14.78px] border p-5"
+        className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5"
       >
         <p className="text-xs text-gray-600">
           A subject and non-empty message are required. Sending always saves the latest draft first.
@@ -127,7 +127,7 @@ export function NewsletterSendCard({
           data-tutorial="newsletter-save-draft"
           onClick={handleSave}
           disabled={busy || submitted || isPlayback || !valid}
-          className="flex w-full items-center justify-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-xs font-medium text-gray-700 disabled:opacity-50"
+          className="aw-btn w-full disabled:opacity-50"
         >
           {saveDraft.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <SaveAll className="h-4 w-4" />}
           Save Draft
@@ -137,7 +137,7 @@ export function NewsletterSendCard({
           data-tutorial="newsletter-send"
           onClick={() => !isPlayback && setConfirmOpen(true)}
           disabled={busy || submitted || isPlayback || !valid}
-          className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#1684EF] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
+          className="aw-btn primary w-full disabled:opacity-50"
         >
           <Send className="h-4 w-4" />
           Send to {(isPlayback ? 2500 : subscribersCount).toLocaleString()} Subscribers

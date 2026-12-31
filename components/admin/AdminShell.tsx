@@ -2,6 +2,10 @@
 
 import { usePathname } from "next/navigation";
 import { type PropsWithChildren, useRef, useState } from "react";
+import Link from "next/link";
+import { navigation } from "./navigation";
+import { useAdminAuth } from "@/features/dashboard/context/admin-auth-context";
+import "./workspace.css";
 import Header from "./Header";
 import Sidebar from "./Sidebar";
 import { useAdminTutorial } from "./tutorials/AdminTutorialProvider";
@@ -18,6 +22,12 @@ export default function AdminShell({ children }: PropsWithChildren) {
   const menuButton = useRef<HTMLButtonElement>(null);
   const main = useRef<HTMLElement>(null);
   const { activeTutorial, stepIndex } = useAdminTutorial();
+  const { admin } = useAdminAuth();
+  const [compact, setCompact] = useState(false);
+  const collapsed = compact && !activeTutorial;
+  const tabs = navigation(admin)
+    .flatMap((g) => g.items)
+    .find((i) => i.tabs?.some((t) => t.path === pathname))?.tabs;
   const step = activeTutorial?.steps[stepIndex];
   const navTutorial = [step?.target, ...(step?.targets ?? [])].some(
     (target) => target !== undefined && sidebarTutorialTargets.includes(target),
@@ -26,7 +36,7 @@ export default function AdminShell({ children }: PropsWithChildren) {
 
   return (
     <div
-      className="flex h-dvh flex-col overflow-hidden bg-gray-50 font-sans"
+      className="aw flex h-dvh overflow-hidden"
       onKeyDown={(event) => {
         if (event.key === "Escape" && menuOpen && !activeTutorial && menuButton.current?.offsetParent) {
           event.preventDefault();
@@ -35,31 +45,56 @@ export default function AdminShell({ children }: PropsWithChildren) {
         }
       }}
     >
-      <div className="shrink-0">
+      <Sidebar
+        className={menuOpen ? "aw-side flex" : collapsed ? "hidden" : "aw-side hidden lg:flex"}
+        onNavigate={() => {
+          setMenuPath(null);
+          if (menuButton.current?.offsetParent) {
+            requestAnimationFrame(() => main.current?.focus());
+          }
+        }}
+      />
+      <div className="flex min-w-0 flex-1 flex-col">
         <Header
           menuButton={menuButton}
           menuOpen={menuOpen}
           onToggleMenu={() => setMenuPath(menuOpen ? null : pathname)}
           disableMenu={!!activeTutorial}
+          collapsed={collapsed}
+          onCollapse={() => setCompact(!compact)}
         />
-      </div>
-      <div className="flex min-h-0 flex-1 overflow-hidden">
-        <Sidebar
-          className={menuOpen ? "block" : "hidden lg:block"}
-          onNavigate={() => {
-            setMenuPath(null);
-            if (menuButton.current?.offsetParent) {
-              requestAnimationFrame(() => main.current?.focus());
-            }
-          }}
-        />
+        {menuOpen && (
+          <button
+            aria-label="Dismiss menu"
+            onClick={() => setMenuPath(null)}
+            className="fixed inset-0 top-16 z-20 bg-slate-950/30 lg:hidden"
+          />
+        )}
         <main
           id="admin-content"
           ref={main}
           tabIndex={-1}
-          className={`${menuOpen ? "hidden lg:block" : "block"} min-w-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 focus:outline-none sm:p-6 xl:p-8`}
+          className={`${menuOpen ? "hidden lg:block" : "block"} min-w-0 flex-1 overflow-y-auto overscroll-contain focus:outline-none`}
         >
-          {children}
+          <div className="aw-page" key={pathname}>
+            {tabs && tabs.length > 1 && (
+              <nav className="aw-tabs" aria-label="Section pages">
+                {tabs.map((tab) => (
+                  <Link
+                    key={tab.path}
+                    aria-current={tab.path === pathname ? "page" : undefined}
+                    href={tab.path}
+                    onClick={(event) => {
+                      if (activeTutorial) event.preventDefault();
+                    }}
+                  >
+                    {tab.label}
+                  </Link>
+                ))}
+              </nav>
+            )}
+            {children}
+          </div>
         </main>
       </div>
     </div>

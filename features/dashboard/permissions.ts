@@ -39,6 +39,7 @@ export function canVisitAdminPage(admin: AdminUser | null, pathname: string) {
   if (!admin) return false;
   const path = pathname.replace(/\/+$/, "");
   if (path === "/admin" || path === "/admin/tutorials") return true;
+  if (path === "/admin/review") return ["catalog", "creators", "reports"].some(key => hasAdminPermission(admin, key));
   if (path === "/admin/operators" || path === "/admin/admins") return admin.is_superuser;
   if (path === "/admin/compose-letter") return hasAdminPermission(admin, "newsletter", "manage");
   const section = sectionsByPath[path];

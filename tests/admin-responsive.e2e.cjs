@@ -88,6 +88,20 @@ async function dashboardPage(t, browser, width, admin = superuser) {
   const context = await browser.newContext({ baseURL, viewport: { width, height: 720 }, hasTouch: width < 1024 });
   t.after(() => context.close());
   await context.route('**/api/admin/session', route => route.fulfill({ json: { user: admin } }));
+  // Supply every overview feed so a missing local session cannot redirect navigation tests to login.
+  const feeds = {
+    'movies': [],
+    'movies/admin/media/assets': [],
+    'coordination/applications': [],
+    'community/report-review': { count: 0, results: [], next: null },
+    'newsletter/waitlist': [],
+    'dashboard-admins/audit': { events: [] },
+  };
+  await context.route('**/api/admin/backend/**', route => {
+    const key = new URL(route.request().url()).pathname.split('/backend/')[1].replace(/\/$/, '');
+    if (route.request().method() !== 'GET' || !Object.hasOwn(feeds, key)) return route.abort();
+    return route.fulfill({ json: feeds[key] });
+  });
   await context.route('**/api/admin/backend/newsletter/admin/summary/**', route => route.fulfill({
     json: { subscriber_count: 12, draft_count: 3, queued_count: 0, sent_count: 6 },
   }));
@@ -252,4 +266,85 @@ test('newsletter image actions are visible without hover on a touch screen', { t
   await copy.waitFor();
   assert.equal(await copy.evaluate(node => getComputedStyle(node.parentElement).opacity), '1');
   await noPageOverflow(page);
+});
+
+test('grouped navigation routes catalogue readers to the first permitted tab', async t => {
+  const browser = await openBrowser(t);
+  const page = await dashboardPage(t, browser, 1280, {
+    ...superuser, is_superuser: false, capabilities: {}, permissions: { catalog: 'view' },
+  });
+  await page.route('**/api/admin/backend/**', route => route.fulfill({ json: [] }));
+  await page.goto('/admin');
+  const group = page.getByRole('link', {name: 'People & genres'});
+  assert.equal(await group.getAttribute('href'), '/admin/directors');
+  await group.click();
+  const tabs = page.getByRole('navigation', {name: 'Section pages'});
+  await tabs.waitFor();
+  assert.deepEqual(await tabs.getByRole('link').allTextContents(), ['Directors', 'Actors', 'Genres']);
+  await page.getByRole('button', {name:'Toggle sidebar'}).click();
+  assert.equal(await group.isVisible(), false);
+  await noPageOverflow(page);
+});
+
+test('a deep link opens the requested report page without making a decision', async t => {
+  const browser = await openBrowser(t);
+  const page = await dashboardPage(t, browser, 390);
+  const requests = [];
+  await page.route('**/api/admin/backend/community/**', route => {
+    requests.push(route.request().method() + ' ' + new URL(route.request().url()).search);
+    return route.fulfill({ json: {
+      count: 21, next: null, results: [{
+        id:'last-report', reason:'Missing credit', details:'', created_at:'2026-12-01T10:00:00Z',
+        target:{ type:'post', title:'Test film', body:'Test body' }, author:{ name:'Test viewer' },
+      }]
+    }});
+  });
+  await page.goto('/admin/reports?page=2#report-last-report');
+  await page.locator('#report-last-report').waitFor();
+  assert.deepEqual([...new Set(requests)], ['GET ?status=pending&page=2']);
+  assert.equal(await page.getByRole('dialog').count(), 0);
+  await noPageOverflow(page);
+});
+
+test('team drawer rejects personal email addresses and closes without sending an invite', async t=>{
+  const browser=await openBrowser(t);
+  const page=await dashboardPage(t,browser,320);
+  const writes=[];
+  await page.route('**/api/admin/backend/dashboard-admins',route=>{
+    if(route.request().method()!=='GET')writes.push(route.request().method());
+    return route.fulfill({json:{accounts:[],roles:[{id:'custom',label:'Custom',defaults:{}}],sections:[{id:'catalog',label:'Films',levels:['none','view','manage']}]}});
+  });
+  await page.goto('/admin/admins');
+  await page.getByRole('button',{name:'Invite admin'}).click();
+  const drawer=page.getByRole('dialog',{name:'Invite a dashboard admin'});
+  await drawer.getByLabel('Work email').fill('demo@example.test');
+  await drawer.getByRole('button',{name:'Send invitation'}).click();
+  await drawer.getByRole('alert').waitFor();
+  assert.ok(await drawer.evaluate(d=>d.scrollWidth<=d.clientWidth));
+  await page.keyboard.press('Escape');
+  await drawer.waitFor({state:'hidden'});
+  assert.deepEqual(writes,[]);
+});
+
+test('operator access changes require confirmation and forensics waits for an explicit launch', async t => {
+  const browser = await openBrowser(t);
+  const page = await dashboardPage(t, browser, 320);
+  const writes = [];
+  await page.route('**/api/admin/backend/operators**', route => {
+    if (route.request().method() !== 'GET') writes.push(route.request().method());
+    return route.fulfill({ json: [
+      { id: 'user1', email: 'ctoadmin@example.test', enabled: true, active: true, role: 'cto' },
+    ] });
+  });
+  await page.goto('/admin/operators');
+  await page.getByRole('button', { name: 'Disable', exact: true }).click();
+  const confirm = page.getByRole('dialog');
+  await confirm.getByRole('button', { name: 'Cancel' }).click();
+  await confirm.waitFor({ state: 'hidden' });
+  await noPageOverflow(page);
+  await page.goto('/admin/forensics');
+  await page.getByRole('button', { name: 'Open forensics console' }).waitFor();
+  assert.equal(await page.getByRole('main').count(), 1);
+  await noPageOverflow(page);
+  assert.deepEqual(writes, []);
 });

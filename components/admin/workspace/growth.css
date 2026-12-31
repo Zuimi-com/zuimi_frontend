@@ -1,0 +1,149 @@
+.aw-growth {
+  padding-bottom: 23px;
+}
+.aw-growth label,
+.aw-legend,
+.aw-dates,
+.aw-legend span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.aw-growth label {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 7px 9px;
+}
+.aw-legend {
+  gap: 14px;
+  margin: 8px 0 30px;
+  flex-wrap: wrap;
+}
+.aw-legend span:before {
+  content: "";
+  width: 16px;
+  border-top: 3px solid var(--accent);
+}
+.aw-legend span + span:before {
+  border-top: 2px dashed #a5abc1;
+}
+.aw-legend strong {
+  margin-left: auto;
+  font-weight: 600;
+  color: var(--ink);
+}
+.aw-legend b {
+  border-radius: 6px;
+  padding: 3px 7px;
+  background: #e3f9ed;
+  color: #117751;
+  font-weight: 600;
+}
+.aw-legend b[data-down="true"] {
+  background: #ffe9eb;
+  color: #b42846;
+}
+.aw-chart {
+  position: relative;
+  height: 201px;
+  margin: 0 14px 14px 40px;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.aw-chart svg {
+  position: relative;
+  overflow: visible;
+  color: var(--accent);
+}
+.aw-axis {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1px dashed #e3e4ee;
+}
+.aw-axis span {
+  position: absolute;
+  right: calc(100% + 10px);
+  transform: translateY(-50%);
+  font-size: 12px;
+  color: var(--muted);
+}
+.aw-dates {
+  justify-content: space-between;
+  margin-left: 20px;
+  font-size: 12px;
+}
+.aw-line {
+  stroke-dasharray: 1;
+  animation: aw-draw 1.05s ease-out both;
+}
+@keyframes aw-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.aw-hair {
+  position: absolute;
+  inset-block: 0;
+  border-left: 1px dashed #7564dd;
+  pointer-events: none;
+}
+.aw-hair i {
+  position: absolute;
+  left: -6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 100%;
+  border: 2px solid white;
+  background: var(--accent);
+  transform: translateY(-50%);
+  box-shadow: 0 0 0 4px #6552eb22;
+}
+.aw-hair div {
+  position: absolute;
+  top: 12%;
+  white-space: nowrap;
+  background: #212032;
+  color: #d6d5e1;
+  padding: 9px 12px;
+  font-size: 12px;
+  border-radius: 9px;
+}
+.aw-hair strong {
+  display: block;
+  color: white;
+  font-size: 14px;
+  margin: 3px 0;
+}
+.aw-growth {
+  container-type: inline-size;
+}
+@container (max-width:470px) {
+  .aw-legend strong {
+    margin-left: 0;
+  }
+  .aw-legend {
+    gap: 8px 14px;
+  }
+  .aw-legend span + span {
+    margin-right: 18%;
+  }
+  .aw-dates span:nth-child(even):not(:last-child) {
+    display: none;
+  }
+  .aw-growth label svg {
+    display: none;
+  }
+  .aw-bar {
+    flex-wrap: wrap;
+    padding-block: 10px;
+  }
+  .aw-chart {
+    height: 166px;
+  }
+}
