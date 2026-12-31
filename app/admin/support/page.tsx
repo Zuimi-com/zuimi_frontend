@@ -37,7 +37,11 @@ export default function Cases() {
           selected={!!selected}
           hint="Subject, viewer, reference or case #"
           value={f.q}
-          search={(q) => change({ q })}
+          // Someone quoting a case number may mean a closed one.
+          search={(q) => {
+            const [from, to] = q ? ["current", "all"] as const : ["all", "current"] as const;
+            change({ q, status: (f.status || "current") === from ? to : f.status });
+          }}
           page={f.page}
           onPage={(page) => change({ page })}
           empty="No cases in this view"

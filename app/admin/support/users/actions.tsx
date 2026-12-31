@@ -1,9 +1,6 @@
 "use client";
 import { useState } from "react";
 import * as api from "@/features/dashboard/service/support/users";
-import { useGetMovies } from "@/features/dashboard/service/movies";
-import { useAdminAuth } from "@/features/dashboard/context/admin-auth-context";
-import { hasAdminPermission } from "@/features/dashboard/permissions";
 import { Modal, Reason, useDesk, deskPath } from "../desk";
 const titles = {
   message: "Message viewer",
@@ -35,7 +32,7 @@ export default function Actions({ user: u }: { user: User }) {
       if (u.limits.length) allowed.push("lift");
       if (u.awaiting_activation) allowed.push("verify");
       if (u.two_factor_enabled) allowed.push("two");
-      if (u.signup_method === "email" && !u.blocked_at) allowed.push("reset");
+      if (u.signup_method !== "google" && !u.blocked_at) allowed.push("reset");
     }
     allowed.push("wallet", "film");
   }
@@ -55,10 +52,8 @@ export default function Actions({ user: u }: { user: User }) {
   );
 }
 function Change({ user: u, action: a, close }: { user: User; action: Action; close: () => void }) {
-  const { admin } = useAdminAuth(),
-    { go } = useDesk();
-  const catalog = hasAdminPermission(admin, "catalog");
-  const films = useGetMovies(a === "film" && catalog);
+  const { go } = useDesk();
+  const films = api.useSupportFilms(a === "film");
   const [value, V] = useState(""),
     [reason, R] = useState(""),
     [message, M] = useState(""),
@@ -188,12 +183,12 @@ function Change({ user: u, action: a, close }: { user: User; action: Action; clo
       )}
       {a === "film" && (
         <>
-          {catalog && films.data ? (
+          {!films.isError ? (
             <label>
               Film
               <select value={value} required onChange={(e) => V(e.target.value)}>
-                <option value="">Choose a film</option>
-                {films.data.map((f) => (
+                <option value="">{films.data ? "Choose a film" : "Loading films…"}</option>
+                {films.data?.map((f) => (
                   <option key={f.id} value={f.id} disabled={u.films.some((o) => o.id === f.id)}>
                     {f.title}
                   </option>

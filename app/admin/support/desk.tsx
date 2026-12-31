@@ -4,7 +4,7 @@ import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { ArrowLeft, ChevronLeft, ChevronRight, RefreshCw, Search, X, Inbox } from "lucide-react";
 import { useAdminAuth } from "@/features/dashboard/context/admin-auth-context";
 import { hasAdminPermission } from "@/features/dashboard/permissions";
-import { supportErrorText, type Page } from "@/features/dashboard/service/support/shared";
+import { notFound, refused, supportErrorText, type Page } from "@/features/dashboard/service/support/shared";
 import { useAdminTutorial } from "@/components/admin/tutorials/AdminTutorialProvider";
 import toast from "react-hot-toast";
 
@@ -47,6 +47,7 @@ export function Badge({ children, tone = "" }: { children: ReactNode; tone?: str
   );
 }
 type Query = {
+  data?: unknown;
   isPending: boolean;
   isError: boolean;
   error: unknown;
@@ -55,22 +56,29 @@ type Query = {
   isPlaceholderData?: boolean;
 };
 export function Result({ query, children }: { query: Query; children: ReactNode }) {
-  if (query.isError)
-    return (
-      <div className="sd-note" role="alert">
-        {supportErrorText(query.error)}{" "}
-        <button className="aw-btn" onClick={() => query.refetch()}>
-          Retry
-        </button>
-      </div>
-    );
+  // A failed refresh must not throw away a half-written reply or an open dialog.
+  const keep = query.data !== undefined && !query.isPlaceholderData && !refused(query.error);
+  const problem = query.isError && (
+    <div className={keep ? "sd-warn" : "sd-note"} role="alert">
+      {supportErrorText(query.error)}{" "}
+      <button className="aw-btn" onClick={() => query.refetch()}>
+        Retry
+      </button>
+    </div>
+  );
+  if (problem && !keep) return problem;
   if (query.isPending || query.isPlaceholderData)
     return (
       <p className="sd-note" role="status">
         Loading…
       </p>
     );
-  return children;
+  return (
+    <>
+      {problem}
+      {children}
+    </>
+  );
 }
 export function Desk({
   title,
@@ -120,6 +128,11 @@ export function List({
   selected?: boolean;
 }) {
   const data = query.data;
+  // Settling the last item on a page leaves that page empty, and the server then answers 404.
+  const pastTheEnd = page > 1 && notFound(query.error);
+  useEffect(() => {
+    if (pastTheEnd) onPage(page - 1);
+  }, [pastTheEnd, page, onPage]);
   return (
     <section className="sd-panel sd-list" aria-label="Results" data-selected={selected}>
       <div className="sd-tools">
@@ -218,6 +231,7 @@ export function Modal({
   title: string;
   children: ReactNode;
   close: () => void;
+  /** Return text to show it instead of the success message. */
   submit: () => Promise<unknown>;
   action: string;
   success: string;
@@ -249,8 +263,9 @@ export function Modal({
           setBusy(true);
           setError("");
           try {
-            await submit();
-            toast.success(success);
+            const outcome = await submit();
+            if (typeof outcome === "string") toast(outcome);
+            else toast.success(success);
             close();
           } catch (err) {
             setError(supportErrorText(err));

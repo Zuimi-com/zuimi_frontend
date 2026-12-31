@@ -299,3 +299,112 @@ test("film reports have no author, show evidence and can be reopened with a reas
   ]);
   await fits(page);
 });
+test("a failed refresh keeps a half-written reply, and a refusal replaces the case", async (t) => {
+  let status = 200;
+  const { page } = await desk(
+    t,
+    { support: "manage" },
+    (key) =>
+      key === "support/cases"
+        ? { ...list(ticket), open_count: 1 }
+        : key === "support/cases/7"
+          ? status === 200
+            ? ticket
+            : { errorStatus: status, detail: "Refused" }
+          : undefined,
+  );
+  await page.goto("/admin/support?id=7");
+  const reply = page.getByLabel("Reply to viewer");
+  const refresh = page.getByRole("button", { name: "Refresh", exact: true });
+  await reply.fill("Half an answer");
+  status = 502;
+  await refresh.click();
+  await page.getByRole("button", { name: "Retry" }).waitFor();
+  assert.equal(await reply.inputValue(), "Half an answer");
+  status = 403;
+  await refresh.click();
+  await reply.waitFor({ state: "detached" });
+});
+test("searching the active inbox also finds closed cases", async (t) => {
+  const asked = [];
+  const { page } = await desk(t, { support: "view" }, (key, q) => {
+    if (key !== "support/cases") return undefined;
+    asked.push(q.get("status"));
+    return { ...list(ticket), open_count: 1 };
+  });
+  await page.goto("/admin/support");
+  const search = page.getByRole("searchbox");
+  await search.fill("#7");
+  await search.press("Enter");
+  await page.waitForFunction(() => document.querySelector('[aria-label="Status"]').value === "all");
+  await page.getByRole("link", { name: /Missing film/ }).waitFor();
+  assert.equal(asked.at(-1), "all");
+  await search.fill("");
+  await page.waitForFunction(() => document.querySelector('[aria-label="Status"]').value === "current");
+});
+test("settling the last report on a page goes back to the page before", async (t) => {
+  const item = {
+    id: "r1",
+    target: { type: "post", title: "", body: "Buy followers" },
+    author: { id: "u1", name: "Test Viewer" },
+    reason: "Spam",
+    report_count: 1,
+    created_at: date,
+    resolved: false,
+  };
+  let settled = false;
+  const { page } = await desk(t, { reports: "manage" }, (key, q) => {
+    if (key.endsWith("/decide")) {
+      settled = true;
+      return { ...item, resolved: true };
+    }
+    if (q.get("page") !== "2") return { ...list({ ...item, id: "r0", reason: "Harassment" }), next: settled ? null : "2" };
+    return settled ? { errorStatus: 404, detail: "Invalid page." } : { ...list(item), previous: "1" };
+  });
+  await page.goto("/admin/reports?page=2");
+  await page.getByRole("button", { name: "Review", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Reason for the audit log").fill(reason);
+  await dialog.getByText("Confirm decision").click();
+  await page.getByText("Harassment").waitFor();
+  await page.getByText(/Page 1/).waitFor();
+});
+test("a payment Paystack does not know is not reported as a success", async (t) => {
+  const { page } = await desk(
+    t,
+    { support: "manage" },
+    (key) =>
+      ({
+        "support/payments": list(payment),
+        "support/payments/ref-12": payment,
+        "support/payments/ref-12/check": { ...payment, found_at_paystack: false },
+      })[key],
+  );
+  await page.goto("/admin/support/payments?id=ref-12");
+  await page.getByText("Check with Paystack").click();
+  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  await page.getByText("Paystack has no record of this payment.").waitFor();
+});
+test("support without catalog access gives a film by title, and phone sign-ups can reset a password", async (t) => {
+  const phone = { ...profile, signup_method: "phone" };
+  const { page, writes } = await desk(
+    t,
+    { support: "manage" },
+    (key) =>
+      ({
+        "support/users": list(phone),
+        "support/users/u1": phone,
+        "support/users/u1/film": phone,
+        "support/films": [{ id: "f1", title: "Lagos Nights" }],
+      })[key],
+  );
+  await page.goto("/admin/support/users?id=u1");
+  await page.getByText("Send password reset").waitFor();
+  await page.getByText("Give film").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.locator("select").selectOption({ label: "Lagos Nights" });
+  await dialog.getByLabel("Reason for the audit log").fill(reason);
+  await dialog.getByRole("button", { name: "Confirm give film" }).click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.deepEqual(writes, [["POST", "support/users/u1/film", { reason, film: "f1" }]]);
+});

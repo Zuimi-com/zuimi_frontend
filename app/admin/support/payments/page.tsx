@@ -214,7 +214,13 @@ function Decision({ p, choice: c, close }: { p: SupportPaymentDetail; choice: Ch
   );
   const stale = reviewed !== JSON.stringify([p.state, p.amount, p.paystack, p.options, p.fulfilled_at]);
   async function submit() {
-    if (c === "check") return check.mutateAsync(reference);
+    if (c === "check") {
+      const checked = await check.mutateAsync(reference);
+      if (checked.fulfilled_at) return;
+      return checked.found_at_paystack
+        ? "Not credited. Compare Paystack’s answer with our record."
+        : "Paystack has no record of this payment.";
+    }
     if (c === "ask") return resolve.mutateAsync({ reference, outcome: c, message: message.trim() });
     return resolve.mutateAsync({
       reference,
@@ -231,7 +237,7 @@ function Decision({ p, choice: c, close }: { p: SupportPaymentDetail; choice: Ch
       submit={submit}
       success={
         c === "check"
-          ? "Verification complete. Check the updated payment status."
+          ? "Paystack confirmed the payment. The tokens were credited."
           : c === "ask"
             ? "Message sent"
             : "Decision recorded"
