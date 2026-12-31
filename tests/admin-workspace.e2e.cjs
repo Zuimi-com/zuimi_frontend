@@ -62,3 +62,40 @@ test('a failed source keeps other reviews visible and offers retry',async t=>{
   await page.getByText('Could not load Applications.',{exact:false}).waitFor({state:'hidden'});
   assert.equal(await page.getByText('Encoding failed').count(),1);
 });
+
+test('the overview compares subscriber periods, exports totals and adapts to a phone',async t=>{
+ const page=await workspace(t,{overview:'view',newsletter:'manage',catalog:'view',creators:'view',reports:'view',audit:'view'},{
+  'newsletter/admin/summary':{subscriber_count:12,draft_count:3,queued_count:0,sent_count:4},
+  'newsletter/waitlist':Array.from({length:12},(_,i)=>({subscribed_at:new Date(Date.now()-i*86400000).toISOString()})),
+  'movies':[{id:'m1',title:'Film title'}],
+  'movies/admin/media/assets':[{movie:'m1',id:'vid',movie_title:'Film title',status:'ready',can_publish:true,created_at:new Date().toISOString(),updated_at:new Date().toISOString()}],
+  'coordination/applications':[{id:'c1',name:'Ada',film_title:'New submission',status:'new',created_at:new Date().toISOString()}],
+  'community/report-review':{count:0,next:null,results:[]},
+  'dashboard-admins/audit':{events:[{id:1,actor:'Actor',action:'film.updated',created_at:new Date().toISOString()}]}
+ });
+ await page.goto('/admin');
+ await page.getByLabel('Date range').selectOption('7');
+ await page.getByText('7 new',{exact:true}).waitFor();
+ await page.getByText('New submission').waitFor();
+ await page.getByText('film updated').waitFor();
+ const slider=page.getByRole('slider');
+ await slider.focus();
+ await slider.press('ArrowLeft');
+ assert.equal(await slider.getAttribute('aria-valuenow'),'6');
+ for(const width of [320,390,768,1024,1440]){
+   await page.setViewportSize({width,height:920});
+   assert.ok(await page.locator('main').evaluate(el=>el.scrollWidth<=el.clientWidth), 'overflow at '+width);
+   if(process.env.ADMIN_SCREENSHOTS)await page.screenshot({path:process.env.ADMIN_SCREENSHOTS+'/dashboard-'+width+'.png'});
+ }
+ const [file]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Export CSV'}).click()]);
+ const csv=require('node:fs').readFileSync(await file.path(),'utf8');
+ assert.match(csv,/"Subscribers","12"/);
+ assert.doesNotMatch(csv,/example.test/);
+});
+test('overview-only admins receive totals without fetching subscriber addresses',async t=>{
+ const page=await workspace(t,{overview:'view'},{'newsletter/admin/summary':{subscriber_count:42,draft_count:0,queued_count:1,sent_count:0}});
+ await page.goto('/admin');
+ await page.getByText('42').waitFor();
+ assert.equal(await page.getByLabel('Date range').count(),0);
+ assert.equal(await page.getByText('Needs review').count(),0);
+});
