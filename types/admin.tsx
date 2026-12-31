@@ -1,5 +1,6 @@
 export type AdminSection =
   | "/admin"
+  | "/admin/review"
   | "/admin/movies"
   | "/admin/producers"
   | "/admin/directors"

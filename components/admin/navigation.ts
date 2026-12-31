@@ -7,6 +7,7 @@ import {
   Flag,
   History,
   Images,
+  Inbox,
   LayoutDashboard,
   PenLine,
   Send,
@@ -26,6 +27,7 @@ const groups: { title: string; items: Item[] }[] = [
     title: "Workspace",
     items: [
       { path: "/admin", label: "Dashboard", icon: LayoutDashboard },
+      { path: "/admin/review", label: "Review queue", icon: Inbox },
       { path: "/eco/boarddash/55019", label: "Coordination board", icon: CalendarRange },
     ],
   },
