@@ -15,7 +15,7 @@ export const useBlockedEmails = (filters: { q?: string; page?: number } = {}, en
     placeholderData: keepPreviousData,
   });
 
-/** Stops new accounts with this email. An account that already uses it keeps working. */
+/** Stops new accounts with this email. Existing accounts are locked and signed out. */
 export const useBlockEmail = () =>
   useSupportMutation((body: { email: string; reason: string }) => postSupport<BlockedEmail>("blocked-emails/", body));
 
