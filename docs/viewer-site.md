@@ -20,6 +20,12 @@ Continue watching keeps up to 20 recent film IDs and timings per account in brow
 Clearing site data removes this list. Unowned, unavailable and at least 95% complete films
 are omitted. The playback service still authorizes each session and supplies the resume time.
 
+## Get help
+
+`/test/help` lists someone's messages to support, `/test/help/new` starts one and `/test/help/<case>` is the conversation.
+Settings, the wallet and an unconfirmed payment link to it, and a support notification opens its conversation.
+Pictures need Cloudinary on the core API; messages work without it.
+
 ## Settings
 
 | Where | Setting | Value |

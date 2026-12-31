@@ -38,6 +38,7 @@ function subPageTitle(pathname: string) {
     [/^community\/guidelines/, "Community guidelines"],
     [/^community/, "Community"],
     [/^settings/, "Settings"],
+    [/^help/, "Get help"],
   ];
   return titles.find(([pattern]) => pattern.test(path))?.[1] ?? "Zuimi";
 }

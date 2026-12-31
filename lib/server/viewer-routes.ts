@@ -33,7 +33,7 @@ const ROUTES = [
   route("POST", "newsletter/subscribe"),
 
   route("GET POST", "support/my-cases"),
-  route("GET", "support/my-cases/\\d+"),
+  route("GET", "support/my-cases/(payments|\\d+)"),
   route("POST", "support/my-cases/\\d+/reply"),
 
   route("GET", "community/(feed|notifications|notifications/unread-count|reports/guidelines|profiles/blocks)"),

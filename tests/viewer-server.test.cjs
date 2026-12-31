@@ -46,6 +46,7 @@ test("viewers reach their own routes only", () => {
     ["PATCH", "community/profiles/me"], ["GET", `community/profiles/${FILM}/followers`],
     ["POST", `notifications/${FILM}/read`], ["PUT", `community/posts/${FILM}/like`],
     ["GET", "support/my-cases"], ["POST", "support/my-cases"], ["GET", "support/my-cases/12"], ["POST", "support/my-cases/12/reply"],
+    ["GET", "support/my-cases/payments"],
   ];
   for (const [method, path] of allowed) assert.ok(isViewerRoute(method, path.split("/")), `${method} ${path}`);
   const refused = [
@@ -54,7 +55,7 @@ test("viewers reach their own routes only", () => {
     ["DELETE", `movies/${FILM}`], ["POST", "wallet/buy"], ["GET", "dashboard-admins"], ["GET", "wallet/../movies/upload"],
     ["GET", "login"], ["GET", "community/verification-requests/review-queue"], ["GET", ""],
     ["GET", "support/cases"], ["GET", "support/users"], ["POST", "support/payments/PS_1/resolve"],
-    ["DELETE", "support/my-cases/12"], ["GET", "support/my-cases/../users"],
+    ["DELETE", "support/my-cases/12"], ["GET", "support/my-cases/../users"], ["POST", "support/my-cases/payments"],
   ];
   for (const [method, path] of refused) assert.ok(!isViewerRoute(method, path.split("/")), `${method} ${path}`);
 });

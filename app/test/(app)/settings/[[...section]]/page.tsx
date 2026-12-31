@@ -51,6 +51,10 @@ export default function SettingsPage() {
               <ChevronRight size={18} className="only-phone mut" aria-hidden="true" />
             </Link>
           ))}
+          <Link href="/test/help" className="flex min-h-12 items-center rounded-lg px-3.5 hover:bg-[var(--s2)]">
+            <span className="grow">Get help</span>
+            <ChevronRight size={18} className="only-phone mut" aria-hidden="true" />
+          </Link>
           <button
             type="button"
             className="min-h-12 w-full rounded-lg px-3.5 text-left font-semibold hover:bg-[var(--s2)]"
