@@ -12,7 +12,7 @@
     "test:cinema": "node --test tests/cinema.e2e.cjs",
     "test:coordination:e2e": "node --test tests/coordination.e2e.cjs",
     "test:coordination": "tsc -p tsconfig.coordination-tests.json && node --test /tmp/zuimi-coordination-tests/tests/coordination.test.js",
-    "test:admin-responsive": "node --test --test-concurrency=1 tests/admin-responsive.e2e.cjs tests/admin-workspace.e2e.cjs"
+    "test:admin-responsive": "node --test --test-concurrency=1 tests/admin-responsive.e2e.cjs tests/admin-workspace.e2e.cjs tests/support.e2e.cjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.90.20",

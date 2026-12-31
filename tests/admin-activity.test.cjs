@@ -26,3 +26,19 @@ test("exports preserve multiline fields and neutralise spreadsheet formulas", ()
     '"a,b","""quoted""","x\ny"\r\n"\'  =SUM(A1)","0","\'@name"',
   );
 });
+
+test('support, moderation and account access remain independent', async () => {
+  const { canVisitAdminPage, hasAdminPermission } = await import('../features/dashboard/permissions.ts');
+  const user = permissions => ({ is_superuser: false, permissions });
+  for (const path of ['/admin/support', '/admin/support/users', '/admin/support/payments']) {
+    assert.equal(canVisitAdminPage(user({ support: 'view' }), path), true);
+    assert.equal(canVisitAdminPage(user({ reports: 'manage', accounts: 'manage' }), path), false);
+    assert.equal(canVisitAdminPage(null, path), false);
+  }
+  assert.equal(hasAdminPermission(user({ support: 'view' }), 'support', 'manage'), false);
+  assert.equal(canVisitAdminPage(user({ support: 'manage' }), '/admin/reports'), false);
+  const email = '/admin/support/blocked-emails';
+  assert.equal(canVisitAdminPage(user({ support: 'manage', accounts: 'view' }), email), false);
+  assert.equal(canVisitAdminPage(user({ accounts: 'manage' }), email), true);
+  assert.equal(canVisitAdminPage({ is_superuser: true }, email), true);
+});

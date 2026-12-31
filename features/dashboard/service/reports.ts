@@ -87,7 +87,7 @@ function useReportChange<Input extends { id: string }>(action: "decide" | "reope
       (await axiosInstance.post<CommunityReport>(`${ROOT}${id}/${action}/`, body)).data,
     // A decision can limit the person, which their support profile shows.
     onSuccess: () =>
-      Promise.all([REPORTS, SUPPORT].map((key) => client.invalidateQueries({ queryKey: [key] }))),
+      Promise.all([REPORTS, SUPPORT, "workspace"].map((key) => client.invalidateQueries({ queryKey: [key] }))),
   });
 }
 

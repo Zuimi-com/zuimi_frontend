@@ -7,6 +7,9 @@ import { fetchSupport, Page, postSupport, SUPPORT, SupportPerson, useSupportMuta
 export type LimitKind = "restrict" | "shadow_ban" | "suspend";
 
 export type SupportUser = SupportPerson & {
+  blocked_at: string | null;
+  deleted_at: string | null;
+  wipe_after: string | null;
   joined_at: string;
   balance: string;
   open_reports: number;
@@ -55,7 +58,7 @@ export type SupportUserDetail = SupportUser & {
 
 export type UserFilters = {
   /** unverified: signed up but never confirmed their email. */
-  filter?: "all" | "online" | "reported" | "limited" | "unverified";
+  filter?: "all" | "online" | "reported" | "limited" | "unverified" | "blocked" | "deleted";
   /** Name, username, email, phone, wallet ID or payment reference. */
   q?: string;
   page?: number;
@@ -102,8 +105,10 @@ export const useMessageUser = () =>
     postSupport<SupportCaseDetail>(`users/${id}/message/`, body),
   );
 
-/** Cannot be undone. confirm is the person's username or email, typed out. Needs manage access to "accounts". */
+/** Restorable until the scheduled wipe. confirm is the person's username or email, typed out. Needs manage access to "accounts". */
 export const useDeleteUser = () =>
   useSupportMutation(({ id, ...body }: Change & { confirm: string; block_email: boolean }) =>
-    postSupport<{ id: string; deleted: true; email_blocked: boolean }>(`users/${id}/erase/`, body),
+    postSupport<{ id: string; deleted: true; email_blocked: boolean; wipe_after: string }>(`users/${id}/erase/`, body),
   );
+
+export const useRestoreUser = () => useUserChange("restore");

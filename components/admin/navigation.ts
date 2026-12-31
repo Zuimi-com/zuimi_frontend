@@ -1,5 +1,9 @@
 import {
   BookOpen,
+  MessagesSquare,
+  UserSearch,
+  MailX,
+  CreditCard,
   CalendarRange,
   Clapperboard,
   Contact,
@@ -32,6 +36,16 @@ const groups: { title: string; items: Item[] }[] = [
     ],
   },
   {
+    title: "Support desk",
+    items: [
+      { path: "/admin/support", label: "Case inbox", icon: MessagesSquare },
+      { path: "/admin/support/users", label: "User directory", icon: UserSearch },
+      { path: "/admin/support/payments", label: "Payment review", icon: CreditCard },
+      { path: "/admin/reports", label: "Reports", icon: Flag },
+      { path: "/admin/support/blocked-emails", label: "Blocked emails", icon: MailX },
+    ],
+  },
+  {
     title: "Content",
     items: [
       { path: "/admin/movies", label: "Films", icon: Clapperboard },
@@ -47,7 +61,6 @@ const groups: { title: string; items: Item[] }[] = [
         ],
       },
       { path: "/admin/creator-applications", label: "Creator applications", icon: UserRoundCheck },
-      { path: "/admin/reports", label: "Reports", icon: Flag },
       { path: "/admin/forensics", label: "Forensics", icon: Fingerprint },
     ],
   },
