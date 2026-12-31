@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { UserPlus, ChevronRight } from "lucide-react";
+import { initials } from "@/components/admin/navigation";
 import { adminError, type AccessLevel } from "@/features/dashboard/permissions";
 
 type Role = { id: string; label: string; defaults: Record<string, AccessLevel> };
@@ -19,7 +21,7 @@ type Account = {
 type Directory = { roles: Role[]; sections: Section[]; accounts: Account[] };
 const API = "/api/admin/backend/dashboard-admins";
 const levelLabels: Record<AccessLevel, string> = { none: "No access", view: "View", manage: "Manage" };
-const primary = "rounded-lg bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50";
+const primary = "aw-btn primary";
 const secondary = "rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium disabled:opacity-50";
 
 function accountStatus(account: Account) {
@@ -49,6 +51,9 @@ export default function DashboardAdminsPage() {
     void request<Directory>().then(setDirectory).catch(error => setError(error.message));
   }, []);
 
+  const [search, setSearch] = useState("");
+  const accounts = directory?.accounts.filter(account => [account.email, account.role, accountStatus(account)]
+    .join(" ").toLowerCase().includes(search.toLowerCase().trim())) ?? [];
   const selectedAccount = directory?.accounts.find(account => account.id === selected);
   function onSaved(account: Account, message: string) {
     setDirectory(current => {
@@ -58,7 +63,7 @@ export default function DashboardAdminsPage() {
       return { ...current, accounts };
     });
     setNotice(message);
-    setSelected(account.id);
+    setSelected(undefined);
   }
 
   return (
@@ -66,30 +71,29 @@ export default function DashboardAdminsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-semibold tracking-tight">Admin access</h1>
         <button className={primary} disabled={!directory} onClick={() => { setSelected(null); setNotice(""); }}>
-          Invite admin
+          <UserPlus size={17}/> Invite admin
         </button>
       </div>
       {notice && <p role="status" className="rounded-lg bg-emerald-50 px-4 py-3 text-emerald-900">{notice}</p>}
       {error && <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-red-900">{error}</p>}
       {!directory && !error && <p role="status">Loading admins…</p>}
-      {directory && <div className="grid items-start gap-5 lg:grid-cols-[minmax(14rem,22rem)_minmax(0,1fr)]">
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-          <h2 className="border-b border-slate-200 px-4 py-3 font-semibold">Dashboard admins</h2>
-          {directory.accounts.length === 0 && <p className="p-4 text-sm text-slate-600">No dashboard admins yet.</p>}
-          <ul className="divide-y divide-slate-100">
-            {directory.accounts.map(account => (
-              <li key={account.id}>
-                <button type="button" aria-pressed={selected === account.id} onClick={() => { setSelected(account.id); setNotice(""); }}
-                  className="w-full space-y-1 px-4 py-3 text-left hover:bg-slate-50 aria-pressed:bg-blue-50">
-                  <span className="block break-all text-sm font-medium">{account.email}</span>
-                  <span className="block text-xs text-slate-600">
-                    {directory.roles.find(role => role.id === account.role)?.label} · {accountStatus(account)}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+      {directory && <div className="aw-card">
+        <div className="aw-filters">
+          <input type="search" aria-label="Search admins" placeholder="Search email, role or status"
+            value={search} onChange={e=>setSearch(e.target.value)}/>
+          <span className="text-sm text-slate-600">{accounts.length} of {directory.accounts.length} admins</span>
         </div>
+        {!accounts.length && <p className="aw-empty">{search ? "No matching admins" : "No dashboard admins yet"}</p>}
+        {accounts.map(account => (
+          <button key={account.id} className="aw-row w-full text-left" aria-haspopup="dialog"
+            onClick={() => {setSelected(account.id);setNotice("")}}>
+            <span className="aw-avatar">{initials(account.email)}</span>
+            <div><strong>{account.email}</strong>
+              <small>{directory.roles.find(role => role.id === account.role)?.label ?? account.role}</small>
+            </div>
+            <span className="aw-pill">{accountStatus(account)}</span><ChevronRight size={16}/>
+          </button>
+        ))}
         {selected !== undefined && (
           <AccessForm key={selected ?? "invite"} account={selectedAccount} roles={directory.roles}
             sections={directory.sections} onSaved={onSaved} onClose={() => setSelected(undefined)} />
@@ -151,17 +155,25 @@ function AccessForm({ account, roles, sections, onSaved, onClose }: {
     }
   }
 
+  const drawer = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const node = drawer.current;
+    node?.showModal();
+    return () => node?.close();
+  }, []);
   const availableToResend = account && !account.activated_at && account.enabled &&
     (!account.expires_at || new Date(account.expires_at).getTime() > Date.now());
 
   return (
-    <form onSubmit={submit} className="space-y-5 rounded-xl border border-slate-200 bg-white p-5">
+    <dialog ref={drawer} aria-labelledby="access-title" className="aw-drawer"
+      onCancel={event=>{event.preventDefault(); if(!busy) onClose();}}>
+    <form onSubmit={submit} className="space-y-5 p-5 sm:p-7">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="break-all text-lg font-semibold">{account?.email ?? "Invite a dashboard admin"}</h2>
+          <h2 id="access-title" className="break-all text-lg font-semibold">{account?.email ?? "Invite a dashboard admin"}</h2>
           {account && <p className="text-sm text-slate-600">{accountStatus(account)}</p>}
         </div>
-        <button type="button" className="text-sm text-slate-600 underline" onClick={onClose}>Close</button>
+        <button type="button" className="text-sm text-slate-600 underline" disabled={busy} onClick={onClose}>Close</button>
       </div>
       <fieldset disabled={busy} className="space-y-5">
         {!account && <label className="block text-sm font-medium">
@@ -170,7 +182,7 @@ function AccessForm({ account, roles, sections, onSaved, onClose }: {
             type="email" required placeholder="name@zuimi.com.ng" value={email}
             onChange={event => setEmail(event.target.value)} />
         </label>}
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4">
           <label className="block text-sm font-medium">
             Role template
             <select className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2"
@@ -223,5 +235,6 @@ function AccessForm({ account, roles, sections, onSaved, onClose }: {
         </div>
       </fieldset>
     </form>
+    </dialog>
   );
 }

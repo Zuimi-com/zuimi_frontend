@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useAdminAuth } from "@/features/dashboard/context/admin-auth-context";
 import { hasAdminPermission } from "@/features/dashboard/permissions";
@@ -79,7 +80,10 @@ export default function NewsletterHistory({
 }) {
   const { isPlayback } = useAdminTutorial();
   const { admin } = useAdminAuth();
-  const displayedRows = isPlayback ? demoBroadcasts : rows;
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("");
+  const displayedRows = isPlayback ? demoBroadcasts : rows.filter(row =>
+    (!status || row.status===status) && row.subject.toLowerCase().includes(search.trim().toLowerCase()));
 
   return (
     <section
@@ -92,7 +96,15 @@ export default function NewsletterHistory({
           Saved drafts and delivery outcomes for newsletter broadcasts.
         </p>
       </div>
-      <div className="overflow-x-auto">
+      {!isPlayback && <div className="aw-filters px-5">
+        <input type="search" aria-label="Search newsletters" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search subjects"/>
+        <select aria-label="Delivery status" value={status} onChange={e=>setStatus(e.target.value)}>
+          <option value="">All statuses</option>
+          {Object.keys(statusStyle).map(key=><option key={key} value={key}>{key[0]+key.slice(1).toLowerCase()}</option>)}
+        </select>
+        {hasAdminPermission(admin,"newsletter","manage") && <Link href="/admin/compose-letter" className="aw-btn primary">Compose letter</Link>}
+      </div>}
+      <div role="region" aria-label="Newsletter history table" tabIndex={0} className="overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-500">
         <table className="w-full min-w-[860px]">
           <thead>
             <tr className="border-b border-gray-200">

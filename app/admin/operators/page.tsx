@@ -132,7 +132,7 @@ export default function OperatorsPage() {
   const visibleConfirm = confirmAccount || demoConfirm;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8">
+    <div className="space-y-5">
       <div data-tutorial="operator-invite-overview">
         <h1 className="text-2xl font-semibold">Operator accounts</h1>
         <p className="mt-1 text-sm text-slate-600">
@@ -146,77 +146,79 @@ export default function OperatorsPage() {
         </p>
       ) : null}
 
-      <form onSubmit={invite} className="space-y-4 rounded-xl bg-white p-6 shadow">
-        <h2 className="text-lg font-semibold">Invite an operator</h2>
-        <label data-tutorial="operator-email" className="block">
-          Email
-          <input
-            className="mt-1 w-full rounded border p-2"
-            type="email" title="Use a dedicated @zuimi.com.ng work email" placeholder="name@zuimi.com.ng"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            disabled={isPlayback}
-            required
-          />
-        </label>
-        <label data-tutorial="operator-role" className="block">
-          Role
-          <select
-            className="mt-1 w-full rounded border p-2"
-            value={role}
-            onChange={(event) => setRole(event.target.value as Operator["role"])}
-            disabled={isPlayback}
-          >
-            <option value="moderator">Report moderator</option>
-            <option value="cto">CTO — forensics</option>
-          </select>
-        </label>
-        <button
-          data-tutorial="operator-invite-submit"
-          disabled={busy || isPlayback}
-          className="rounded bg-blue-600 px-5 py-2 text-white disabled:opacity-50"
-        >
-          {busy ? "Sending…" : "Send invitation"}
-        </button>
-      </form>
-
-      <section data-tutorial="operator-accounts" className="space-y-4 rounded-xl bg-white p-6 shadow">
-        <h2 className="text-lg font-semibold">Accounts</h2>
-        {displayedAccounts.length === 0 ? <p>No operators invited yet.</p> : null}
-        {displayedAccounts.map((account, index) => (
-          <div
-            key={account.id}
-            data-tutorial={
-              index === 0 && !account.active ? "operator-pending" : undefined
-            }
-            className="flex flex-wrap items-center justify-between gap-3 border-b pb-3"
-          >
-            <div>
-              <strong>{account.email}</strong>
-              <p data-tutorial={index === 0 ? "operator-state" : undefined} className="text-sm">
-                {account.role} · {account.enabled ? (account.active ? "Active" : "Invitation pending") : "Disabled"}
-              </p>
-            </div>
-            <button
-              type="button"
-              data-tutorial={index === 0 ? "operator-toggle" : undefined}
-              className="rounded border px-3 py-2"
-              disabled={busy || isPlayback}
-              onClick={() => setConfirmAccount(account)}
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(18rem,2fr)_minmax(0,3fr)]">
+        <form onSubmit={invite} className="min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+          <h2 className="text-lg font-semibold">Invite an operator</h2>
+          <label data-tutorial="operator-email" className="block">
+            Email
+            <input
+              className="mt-1 w-full rounded-lg border border-slate-200 p-2.5"
+              type="email" title="Use a dedicated @zuimi.com.ng work email" placeholder="name@zuimi.com.ng"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              disabled={isPlayback}
+              required
+            />
+          </label>
+          <label data-tutorial="operator-role" className="block">
+            Role
+            <select
+              className="mt-1 w-full rounded-lg border border-slate-200 p-2.5"
+              value={role}
+              onChange={(event) => setRole(event.target.value as Operator["role"])}
+              disabled={isPlayback}
             >
-              {account.enabled ? "Disable" : "Enable"}
-            </button>
-          </div>
-        ))}
-      </section>
+              <option value="moderator">Report moderator</option>
+              <option value="cto">CTO — forensics</option>
+            </select>
+          </label>
+          <button
+            data-tutorial="operator-invite-submit"
+            disabled={busy || isPlayback}
+            className="aw-btn primary disabled:opacity-50"
+          >
+            {busy ? "Sending…" : "Send invitation"}
+          </button>
+        </form>
+
+        <section data-tutorial="operator-accounts" className="min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+          <h2 className="text-lg font-semibold">Accounts</h2>
+          {displayedAccounts.length === 0 ? <p>No operators invited yet.</p> : null}
+          {displayedAccounts.map((account, index) => (
+            <div
+              key={account.id}
+              data-tutorial={
+                index === 0 && !account.active ? "operator-pending" : undefined
+              }
+              className="flex flex-wrap items-center justify-between gap-3 border-b pb-3"
+            >
+              <div>
+                <strong className="break-all">{account.email}</strong>
+                <p data-tutorial={index === 0 ? "operator-state" : undefined} className="text-sm">
+                  {account.role === "cto" ? "CTO" : "Report moderator"} · {account.enabled ? (account.active ? "Active" : "Invitation pending") : "Disabled"}
+                </p>
+              </div>
+              <button
+                type="button"
+                data-tutorial={index === 0 ? "operator-toggle" : undefined}
+                className="aw-btn"
+                disabled={busy || isPlayback}
+                onClick={() => setConfirmAccount(account)}
+              >
+                {account.enabled ? "Disable" : "Enable"}
+              </button>
+            </div>
+          ))}
+        </section>
+      </div>
 
       {visibleConfirm ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
+        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/40 p-3 sm:p-4">
           <section
             data-tutorial="operator-confirm"
             role="dialog"
             aria-modal="true"
-            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+            className="max-h-full w-full max-w-md overflow-y-auto rounded-2xl bg-white p-4 shadow-2xl sm:p-6"
           >
             <h2 className="text-lg font-semibold">
               {visibleConfirm.enabled ? "Disable operator access?" : "Enable operator access?"}

@@ -1,0 +1,79 @@
+.aw-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  color: var(--muted);
+  background: #f8f9fc;
+  border: 1px solid var(--line);
+  padding: 7px 10px;
+  border-radius: 9px;
+  min-width: 244px;
+}
+.aw-search kbd {
+  margin-left: auto;
+  font: 500 12px var(--font-inter);
+  padding: 3px 6px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.aw-search:hover {
+  border-color: var(--accent);
+}
+.aw-dialog {
+  margin: auto;
+  color: var(--ink);
+  width: min(480px, 94vw);
+  max-height: 80dvh;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 18px;
+  box-shadow: 0 12px 60px #14132d25;
+}
+.aw-dialog[open] {
+  animation: aw-rise 0.22s ease-out;
+}
+.aw-dialog::backdrop {
+  background: #15173060;
+  backdrop-filter: blur(3px);
+}
+.aw-dialog > div {
+  padding: 0 22px 18px;
+}
+.aw-dialog > div > .aw-bar {
+  position: sticky;
+  top: 0;
+  background: white;
+}
+.aw-dialog input {
+  width: 100%;
+  font-size: 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+.aw-dialog .aw-row {
+  min-height: 48px;
+}
+@media (max-width: 950px) {
+  .aw-search {
+    min-width: auto;
+    padding: 12px 8px;
+    border: none;
+    background: none;
+  }
+  .aw-search span,
+  .aw-search kbd {
+    display: none;
+  }
+}
+@media (max-width: 450px) {
+  .aw-header {
+    gap: 2px;
+  }
+  .aw-header > .aw-icon {
+    width: 34px;
+  }
+}

@@ -10,6 +10,9 @@ export type AdminUser = {
 };
 
 const sectionsByPath: Readonly<Record<string, string>> = {
+  "/admin/support": "support",
+  "/admin/support/users": "support",
+  "/admin/support/payments": "support",
   "/admin/movies": "catalog",
   "/admin/actors": "catalog",
   "/admin/directors": "catalog",
@@ -39,6 +42,8 @@ export function canVisitAdminPage(admin: AdminUser | null, pathname: string) {
   if (!admin) return false;
   const path = pathname.replace(/\/+$/, "");
   if (path === "/admin" || path === "/admin/tutorials") return true;
+  if (path === "/admin/support/blocked-emails") return hasAdminPermission(admin, "accounts", "manage");
+  if (path === "/admin/review") return ["catalog", "creators", "reports"].some(key => hasAdminPermission(admin, key));
   if (path === "/admin/operators" || path === "/admin/admins") return admin.is_superuser;
   if (path === "/admin/compose-letter") return hasAdminPermission(admin, "newsletter", "manage");
   const section = sectionsByPath[path];

@@ -14,9 +14,9 @@ const faqData: FAQItem[] = [
       "Zuimi is your home for African movies. A streaming platform that brings together curated films from Nollywood and across the continent, all in one place.",
   },
   {
-    question: "Can I Watch offline?",
+    question: "Can I watch offline on the web?",
     answer:
-      "Yes! Download your favorite movies and watch offline anytime.",
+      "Web playback requires an internet connection. Offline downloads are not available on the website.",
   },
   {
     question: "Does Zuimi use a subscription model?",
@@ -48,7 +48,7 @@ const ZuimiFAQ: React.FC = () => {
   };
 
   return (
-    <section className="bg-black text-white py-20">
+    <section className="px-[var(--gutter)] py-16">
       <div className="max-w-6xl mx-auto">
         {/* Heading */}
         <h2 className="text-[20px] md:text-[40px] font-bold mb-4 md:mb-12">
@@ -67,8 +67,9 @@ const ZuimiFAQ: React.FC = () => {
               >
                 {/* Question */}
                 <button
+                  aria-expanded={isOpen}
                   onClick={() => toggle(index)}
-                  className="w-full flex items-center justify-between text-left px-6 py-5  transition cursor-pointer bg-[#2D2D2D] overflow-hidden h-full"
+                  className="w-full flex items-center justify-between text-left px-6 py-5  transition cursor-pointer bg-white/5 overflow-hidden h-full"
                 >
                   <span className="font-normal text-lg lg:text-[24px]">
                     {item.question}
@@ -83,7 +84,8 @@ const ZuimiFAQ: React.FC = () => {
 
                 {/* Answer */}
                 <div
-                  className={`grid transition-all bg-[#2D2D2D] duration-300 ease-in-out ${
+                  aria-hidden={!isOpen}
+                  className={`grid transition-all bg-white/5 duration-300 ease-in-out ${
                     isOpen
                       ? "grid-rows-[1fr] opacity-100 mt-0.5"
                       : "grid-rows-[0fr] opacity-0"

@@ -28,7 +28,7 @@ export default function DocumentEditor({
     editorProps: {
       attributes: {
         class:
-          "focus:outline-none print:border-0 bg-[#F3F3F5] flex flex-col min-h-[500px] w-full pr-10 pt-5 pb-10 cursor-text",
+          "focus:outline-none print:border-0 bg-slate-50 flex flex-col min-h-[500px] w-full pr-10 pt-5 pb-10 cursor-text",
       },
     },
     extensions: [
@@ -63,7 +63,7 @@ export default function DocumentEditor({
   if (!editor) return null;
 
   return (
-    <div className="w-full space-y-3 rounded-[14.78px] border bg-white p-5 shadow-md">
+    <div className="w-full min-w-0 space-y-3 rounded-2xl border border-slate-200 bg-white p-3 sm:p-5">
       <div className="space-y-2">
         <h2 className="font-semibold">Create and send a newsletter to your subscribers</h2>
         <label className="block" data-tutorial="newsletter-subject">
@@ -74,7 +74,7 @@ export default function DocumentEditor({
             disabled={isPlayback}
             onChange={(event) => onSubjectChange(event.target.value)}
             placeholder="Enter newsletter subject"
-            className="mt-1 h-9 w-full rounded-[8px] bg-[#F3F3F5] px-5 disabled:cursor-default"
+            className="mt-1 h-11 w-full rounded-lg bg-slate-50 px-5 disabled:cursor-default"
           />
         </label>
       </div>
@@ -92,7 +92,7 @@ export default function DocumentEditor({
         <EditorToolbar />
         <EditorContent
           editor={editor}
-          className="prose min-h-[300px] w-full max-w-none bg-[#F3F3F5] px-4 py-3 text-sm focus:outline-none"
+          className="prose min-h-[300px] w-full max-w-none bg-slate-50 px-3 py-3 text-sm [overflow-wrap:anywhere] focus:outline-none sm:px-4"
         />
       </div>
     </div>

@@ -1,4 +1,5 @@
 "use client";
+import { revealRecord } from "@/components/admin/workspace/target";
 
 import {
   CatalogGenre,
@@ -23,6 +24,7 @@ import {
   useUnpublishMovieAsset,
   useUploadMovieAsset,
 } from "@/features/dashboard/service/movies";
+import { FileUploadField } from "@/components/admin/FileUploadField";
 import { extractDate } from "@/lib/utils";
 import {
   CheckCircle2,
@@ -37,7 +39,7 @@ import {
   Video,
   XCircle,
 } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { useAdminAuth } from "@/features/dashboard/context/admin-auth-context";
 import { hasAdminPermission } from "@/features/dashboard/permissions";
@@ -57,11 +59,12 @@ type MovieFormState = {
   rating: string;
   language: string;
   posterFile: File | null;
+  wideImageFile: File | null;
   titleSvgFile: File | null;
   trailerFile: File | null;
 };
 
-type DraftMetadata = Omit<MovieFormState, "posterFile" | "titleSvgFile" | "trailerFile">;
+type DraftMetadata = Omit<MovieFormState, "posterFile" | "wideImageFile" | "titleSvgFile" | "trailerFile">;
 
 const FILM_LANGUAGES = [
   "English", "Yoruba", "Igbo", "Hausa", "Nigerian Pidgin", "Arabic",
@@ -82,6 +85,7 @@ const initialMovieForm: MovieFormState = {
   rating: "",
   language: "English",
   posterFile: null,
+  wideImageFile: null,
   titleSvgFile: null,
   trailerFile: null,
 };
@@ -190,105 +194,6 @@ function MultiSelect({
   );
 }
 
-function FileUploadField({
-  label,
-  help,
-  accept,
-  file,
-  onChange,
-  maxMB,
-  extensions,
-  tutorial,
-  disabled = false,
-}: {
-  label: string;
-  help: string;
-  accept: string;
-  file: File | null;
-  onChange: (file: File | null) => void;
-  maxMB?: number;
-  extensions: string[];
-  tutorial?: string;
-  disabled?: boolean;
-}) {
-  const id = useId();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [error, setError] = useState("");
-  return (
-    <div
-      data-tutorial={tutorial}
-      className="min-w-0 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-4"
-    >
-      <label
-        htmlFor={id}
-        className="mb-2 block text-sm font-semibold text-slate-700"
-      >
-        {label}
-      </label>
-      <input
-        ref={inputRef}
-        id={id}
-        type="file"
-        disabled={disabled}
-        accept={accept}
-        aria-describedby={`${id}-help`}
-        aria-invalid={!!error}
-        onChange={(event) => {
-          const next = event.target.files?.[0];
-          if (!next) return;
-          const extension = next.name.split(".").pop()?.toLowerCase() || "";
-          if (
-            !extensions.includes(extension) ||
-            next.size === 0 ||
-            (maxMB && next.size > maxMB * 1024 * 1024)
-          ) {
-            setError(
-              `Choose a non-empty ${extensions.join(", ").toUpperCase()} file${maxMB ? ` up to ${maxMB} MB` : ""}.`,
-            );
-            event.target.value = "";
-            onChange(null);
-            return;
-          }
-          setError("");
-          onChange(next);
-        }}
-        className="block w-full min-w-0 text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-100 file:px-3 file:py-2 file:font-semibold file:text-blue-700"
-      />
-      <p id={`${id}-help`} className="mt-2 text-xs leading-5 text-slate-500">
-        {help}
-      </p>
-      {error && (
-        <p role="alert" className="mt-2 text-sm text-red-700">
-          {error}
-        </p>
-      )}
-      {file && (
-        <div className="mt-3 flex items-start justify-between gap-2 text-sm">
-          <p className="min-w-0 break-words text-slate-700">
-            {file.name}
-            <span className="block text-xs text-slate-500">
-              {(file.size / 1024 / 1024).toFixed(2)} MB
-            </span>
-          </p>
-          <button
-            type="button"
-            disabled={disabled}
-            aria-label={`Remove ${label.toLowerCase()}`}
-            onClick={() => {
-              onChange(null);
-              setError("");
-              if (inputRef.current) inputRef.current.value = "";
-            }}
-            className="rounded px-2 py-1 text-xs font-semibold text-red-700 hover:bg-red-50"
-          >
-            Remove
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
-
 function AssetStatusBadge({ asset }: { asset: MovieAsset }) {
   return (
     <span
@@ -296,7 +201,9 @@ function AssetStatusBadge({ asset }: { asset: MovieAsset }) {
     >
       {statusIcons[asset.status]}
       {asset.is_streamable
-        ? "Published"
+        ? asset.has_pending_version
+          ? "Published · new version ready"
+          : "Published"
         : {
             uploaded: "Waiting to process",
             processing: "Preparing video",
@@ -363,30 +270,31 @@ function AssetActions({
         </button>
       )}
 
-      {canPublish && asset.status === "ready" &&
-        (asset.is_streamable ? (
-          <button
-            data-tutorial="movie-asset-unpublish"
-            type="button"
-            onClick={onUnpublish}
-            disabled={isBusy}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
-          >
-            <CircleOff className="h-3.5 w-3.5" />
-            Unpublish
-          </button>
-        ) : (
-          <button
-            data-tutorial="movie-asset-publish"
-            type="button"
-            onClick={onPublish}
-            disabled={isBusy}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50"
-          >
-            <Send className="h-3.5 w-3.5" />
-            Publish
-          </button>
-        ))}
+      {canPublish && asset.can_publish && (
+        <button
+          data-tutorial="movie-asset-publish"
+          type="button"
+          onClick={onPublish}
+          disabled={isBusy}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50"
+        >
+          <Send className="h-3.5 w-3.5" />
+          {asset.is_streamable ? "Publish new version" : "Publish"}
+        </button>
+      )}
+
+      {canPublish && asset.is_streamable && (
+        <button
+          data-tutorial="movie-asset-unpublish"
+          type="button"
+          onClick={onUnpublish}
+          disabled={isBusy}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+        >
+          <CircleOff className="h-3.5 w-3.5" />
+          Unpublish
+        </button>
+      )}
     </div>
   );
 }
@@ -405,6 +313,7 @@ const TUTORIAL_MOVIE: Movie = {
   language: "English",
   release_date: "2026-09-30",
   poster_image: null,
+  wide_image: null,
   movie_title_svg: null,
   trailer_url: null,
   producer: "tutorial-producer",
@@ -549,6 +458,8 @@ export default function MovieUploadSection() {
       status,
       is_streamable: published,
       failure_reason: failed ? "The source could not be prepared." : "",
+      has_pending_version: false,
+      can_publish: ready && !published,
       latest_job: {
         id: "tutorial-job",
         asset: "tutorial-asset",
@@ -579,6 +490,7 @@ export default function MovieUploadSection() {
             protocol: "hls",
             manifest_path: "tutorial/master.m3u8",
             is_active: true,
+            forensic_variants: false,
             created_at: "2026-09-30T00:05:00Z",
           }]
         : [],
@@ -614,11 +526,11 @@ export default function MovieUploadSection() {
 
   const handleSaveDraft = async () => {
     if (!canManage || isPlayback || createMovie.isPending || saveDraft.isPending) return;
-    const { posterFile, titleSvgFile, trailerFile, ...metadata } = movieForm;
+    const { posterFile, wideImageFile, titleSvgFile, trailerFile, ...metadata } = movieForm;
     try {
       const draft = await saveDraft.mutateAsync({ id: draftId, metadata });
       setDraftId(draft.id);
-      toast.success(posterFile || titleSvgFile || trailerFile
+      toast.success(posterFile || wideImageFile || titleSvgFile || trailerFile
         ? "Draft saved. Reattach media files when you reopen it."
         : "Draft saved privately.");
     } catch (error) {
@@ -676,6 +588,7 @@ export default function MovieUploadSection() {
         rating: movieForm.rating.trim() || undefined,
         language: movieForm.language.trim() || undefined,
         poster_file: movieForm.posterFile || undefined,
+        wide_image_file: movieForm.wideImageFile || undefined,
         title_svg_file: movieForm.titleSvgFile || undefined,
         trailer_file: movieForm.trailerFile || undefined,
       });
@@ -763,7 +676,7 @@ export default function MovieUploadSection() {
         (assetFilter === "published"
           ? asset.is_streamable
           : assetFilter === "ready"
-            ? asset.status === "ready" && !asset.is_streamable
+            ? asset.status === "ready" && asset.can_publish
             : asset.status === assetFilter)),
   );
   const existingUpload = sortedAssets.find(
@@ -815,30 +728,29 @@ export default function MovieUploadSection() {
         aria-label="Movie upload workflow"
         className="grid gap-3 sm:grid-cols-3"
       >
-        {[
-          { title: "Add movie details", help: "Title, cast and artwork" },
-          {
-            title: "Upload full video",
-            help: "Choose the movie and its video file",
-          },
-          {
-            title: "Prepare & publish",
-            help: "Make the video ready for viewers",
-          },
-        ].map((item, index) => (
-          <li
-            key={item.title}
-            className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4"
-          >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-50 text-sm font-bold text-blue-700">
-              {index + 1}
-            </span>
-            <div>
-              <p className="text-sm font-semibold text-slate-900">
-                {item.title}
-              </p>
-              <p className="mt-1 text-xs text-slate-500">{item.help}</p>
-            </div>
+        {([
+          {id:"details",title:"Add a new movie", help:"Title, cast and artwork"},
+          {id:"video",title:"Upload video for a saved movie",help:"Source file and processing"},
+          {id:"queue",title:"Prepare & publish",help:"Check uploads and release versions"},
+        ] as const).map(({id,title,help},index)=>(
+          <li key={id}>
+            <button
+              type="button"
+              className="aw-stage"
+              data-tutorial={`movie-tab-${id}`}
+              aria-pressed={id === "queue" ? undefined : step === id}
+              disabled={isPlayback || createMovie.isPending || uploadAsset.isPending}
+              onClick={()=>{
+                if(id !== "queue") setStep(id);
+                else {
+                  queueHeading.current?.focus({preventScroll:true});
+                  queueHeading.current?.scrollIntoView({block:"start"});
+                }
+              }}
+            >
+              <span>{index + 1}</span>
+              <span>{title}<small>{help}</small></span>
+            </button>
           </li>
         ))}
       </ol>}
@@ -868,34 +780,12 @@ export default function MovieUploadSection() {
         </p>
       )}
       {canManage && <>
-      <div className="flex flex-wrap gap-2" aria-label="Choose upload task">
-        <button
-          data-tutorial="movie-tab-details"
-          type="button"
-          disabled={isPlayback || createMovie.isPending || uploadAsset.isPending}
-          aria-pressed={step === "details"}
-          onClick={() => setStep("details")}
-          className={`rounded-xl px-5 py-3 text-sm font-semibold ${step === "details" ? "bg-blue-700 text-white" : "border border-slate-300 bg-white text-slate-700"}`}
-        >
-          1. Add a new movie
-        </button>
-        <button
-          data-tutorial="movie-tab-video"
-          type="button"
-          disabled={isPlayback || createMovie.isPending || uploadAsset.isPending}
-          aria-pressed={step === "video"}
-          onClick={() => setStep("video")}
-          className={`rounded-xl px-5 py-3 text-sm font-semibold ${step === "video" ? "bg-blue-700 text-white" : "border border-slate-300 bg-white text-slate-700"}`}
-        >
-          2. Upload video for a saved movie
-        </button>
-      </div>
       <div>
         <section
           hidden={step !== "details"}
-          className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-lg shadow-slate-200/60"
+          className="overflow-hidden rounded-2xl border border-slate-200 bg-white"
         >
-          <div className="bg-linear-to-r from-slate-50 via-white to-blue-50 px-6 py-5">
+          <div className="border-b border-slate-100 px-6 py-5">
             <div className="flex items-center gap-3">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-100 text-blue-700">
                 <Video className="h-6 w-6" />
@@ -914,7 +804,7 @@ export default function MovieUploadSection() {
 
           {!isPlayback && (
             <div className="flex flex-wrap items-end gap-3 border-b border-slate-100 px-4 py-4 sm:px-6">
-              <label className="block space-y-1 text-sm font-medium text-slate-700">
+              <label className="block min-w-0 max-w-full space-y-1 text-sm font-medium text-slate-700">
                 <span>Resume a private draft</span>
                 <select
                   value={draftId ?? ""}
@@ -927,7 +817,7 @@ export default function MovieUploadSection() {
                     setMovieFileKey((current) => current + 1);
                     setFormError("");
                   }}
-                  className="block rounded-lg border border-slate-300 bg-white px-3 py-2"
+                  className="block max-w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
                 >
                   <option value="" disabled>{drafts.isPending ? "Loading drafts…" : "Select a saved draft"}</option>
                   {drafts.data?.map((draft) => (
@@ -1027,7 +917,7 @@ export default function MovieUploadSection() {
                   />
                 </label>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid gap-3 sm:grid-cols-2">
                   <label data-tutorial="movie-duration" className="block">
                     <span className="mb-2 block text-sm font-semibold text-slate-700">
                       Duration (minutes) *
@@ -1205,6 +1095,18 @@ export default function MovieUploadSection() {
                 />
 
                 <FileUploadField
+                  disabled={isPlayback}
+                  key={`wide-${movieFileKey}`}
+                  maxMB={10}
+                  extensions={["jpg", "jpeg", "png", "webp"]}
+                  label="Wide image for desktop"
+                  help="Landscape, 1920 × 1080 works best (at least 1280 wide). Shown behind the film on large screens. JPG, PNG, or WEBP • Max 10MB"
+                  accept="image/jpeg,image/png,image/webp"
+                  file={movieForm.wideImageFile}
+                  onChange={(wideImageFile) => updateMovieForm({ wideImageFile })}
+                />
+
+                <FileUploadField
                   tutorial="movie-title-artwork"
                   disabled={isPlayback}
                   key={`artwork-${movieFileKey}`}
@@ -1249,7 +1151,7 @@ export default function MovieUploadSection() {
                     producersQuery.isPending ||
                     producersQuery.isError
                   }
-                  className="inline-flex items-center gap-2 rounded-lg bg-linear-to-r from-[#0f4ea8] to-[#1684ef] px-5 py-2.5 text-sm font-semibold text-white transition hover:brightness-105 disabled:opacity-50"
+                  className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:brightness-105 disabled:opacity-50"
                 >
                   {createMovie.isPending ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -1267,9 +1169,9 @@ export default function MovieUploadSection() {
 
         <section
           hidden={step !== "video"}
-          className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-lg shadow-slate-200/60"
+          className="overflow-hidden rounded-2xl border border-slate-200 bg-white"
         >
-          <div className="bg-linear-to-r from-slate-50 via-white to-emerald-50 px-6 py-5">
+          <div className="border-b border-slate-100 px-6 py-5">
             <div className="flex items-center gap-3">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
                 <Upload className="h-6 w-6" />
@@ -1473,7 +1375,13 @@ export default function MovieUploadSection() {
                 publishAsset.isPending ||
                 unpublishAsset.isPending;
               const nextStep = asset.is_streamable
-                ? "Available to viewers. Unpublish to remove streaming access."
+                ? asset.has_pending_version
+                  ? "A new version is ready. Viewers keep watching the current one until you select Publish new version."
+                  : asset.status === "processing" || asset.status === "uploaded"
+                    ? "Viewers keep watching the current version while the new one is prepared."
+                    : asset.status === "failed"
+                      ? "The new version could not be prepared. Viewers are still watching the current one. Retry processing."
+                      : "Available to viewers. Unpublish to remove streaming access."
                 : asset.status === "ready"
                   ? "Your video is ready. Select Publish when you want viewers to watch it."
                   : asset.status === "failed"
@@ -1484,6 +1392,7 @@ export default function MovieUploadSection() {
               return (
                 <article
                   key={asset.id}
+                  id={`asset-${asset.id}`} ref={revealRecord} tabIndex={-1}
                   className="rounded-2xl border border-slate-200 p-4 sm:p-5"
                 >
                   <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
@@ -1506,6 +1415,13 @@ export default function MovieUploadSection() {
                   >
                     {nextStep}
                   </p>
+                  {asset.is_streamable && !isPlayback &&
+                    !asset.manifests.some((manifest) => manifest.is_active && manifest.forensic_variants) && (
+                      <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                        Phones only. The published version has no invisible watermark, so it will not play on the
+                        website. Process it again with watermarking turned on, then publish the new version.
+                      </p>
+                    )}
                   <div className="mt-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                     <p className="text-xs text-slate-500">
                       Updated {extractDate(asset.updated_at)}

@@ -1,5 +1,10 @@
 export type AdminSection =
   | "/admin"
+  | "/admin/support"
+  | "/admin/support/users"
+  | "/admin/support/payments"
+  | "/admin/support/blocked-emails"
+  | "/admin/review"
   | "/admin/movies"
   | "/admin/producers"
   | "/admin/directors"

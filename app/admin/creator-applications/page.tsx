@@ -24,10 +24,10 @@ export default function CreatorApplications() {
     void load();
   }, [load]);
   return (
-    <div className="zuimi-board rounded-xl p-6">
+    <div className="zuimi-board">
       <header className="zb-hero">
         <div>
-          <p className="zb-eyebrow">Creator relationships</p>
+
           <h1>Creator applications</h1>
           <p>
             Review filmmakers, track follow-ups and see which campaign

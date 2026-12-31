@@ -1,0 +1,75 @@
+.premiere {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 1.08fr 1fr;
+  align-items: center;
+  min-height: 92svh;
+  padding: 125px var(--gutter) 65px;
+  overflow: hidden;
+  color: #f8f7f3;
+  background: #090a0c;
+}
+.premiere .glow {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  mask-image: radial-gradient(ellipse at 74% 45%, black, transparent 64%);
+  transition: background-color .75s;
+}
+.premiere nav {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: 22px var(--gutter);
+  display: flex;
+  align-items: center;
+  gap: 30px;
+}
+.premiere nav img { margin-right: auto; }
+.premiere h1 { font-size: clamp(44px, 6.05vw, 125px); line-height: 1.08; letter-spacing: -.065em; font-weight: bold; }
+.premiere em { color: #ffce8c; font-family: "Bodoni Moda", serif; font-weight: 400; }
+.premiere p { font-size: clamp(17px, 1.4vw, 24px); max-width: 26em; color: #d9d7d2; line-height: 1.65; margin: 24px 0 34px; }
+.premiere .invitation { z-index: 1; }
+.premiere .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 24px;
+  min-height: 50px;
+  border-radius: 100px;
+  background: #faf9f6;
+  color: #100e0b;
+  font-weight: 700;
+  transition: transform .3s var(--ease-film);
+}
+.premiere .pill:hover { transform: translateY(-3px); }
+.premiere .gold { background: var(--gold); }
+.premiere .outline-pill { background: #0002; border: 1px solid #fff6; color: white; }
+.premiere .fan { position: relative; width: 54%; aspect-ratio: 2/3; margin: 22px auto 55px; }
+.premiere button { cursor: pointer; }
+.premiere .fan button {
+  position: absolute;
+  inset: 0;
+  border-radius: 5px;
+  overflow: hidden;
+  transform-origin: center bottom;
+  box-shadow: 0 28px 44px #0007;
+  transition: transform .75s var(--ease-film), opacity .5s, translate .3s;
+}
+.premiere .fan button:hover { translate: 0 -4%; }
+.premiere .fan button[inert] { opacity: 0; }
+.premiere .caption { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.premiere .caption > span { min-width: 180px; text-align: center; }
+.premiere .caption button { display: grid; place-items: center; width: 44px; height: 44px; }
+@media (max-width: 760px) {
+  .premiere { grid-template-columns: 1fr; padding-block: 108px 30px; gap: 36px; }
+  .premiere nav { padding-block: 15px; gap: 10px; font-size: clamp(11px, 3.2vw, 14px); }
+  .premiere nav img { width: 22vw; max-width: 108px; }
+  .premiere h1 { font-size: clamp(39px, 11vw, 68px); }
+  .premiere p { font-size: 16px; margin-block: 20px; }
+  .premiere .pill { padding: 0 14px; min-height: 44px; font-size: min(3.6vw, 15px); }
+  .premiere .fan { width: min(48%, 255px); margin-bottom: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .premiere *, .premiere .fan button, .premiere .pill, .premiere .glow { transition: none; }
+}

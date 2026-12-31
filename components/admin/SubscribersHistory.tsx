@@ -1,5 +1,8 @@
 "use client";
 
+import { useState } from "react";
+import { Download } from "lucide-react";
+import { exportCsv } from "@/features/dashboard/activity";
 import { useAdminTutorial } from "@/components/admin/tutorials/AdminTutorialProvider";
 import { NewsletterSubscriber } from "@/features/dashboard/service/newsletter";
 
@@ -26,14 +29,21 @@ export default function SubscribersTable({
   rows: NewsletterSubscriber[];
 }) {
   const { isPlayback } = useAdminTutorial();
-  const displayedRows = isPlayback ? demoSubscribers : rows;
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(0);
+  const matches = isPlayback ? demoSubscribers : rows.filter(row =>
+    [row.email,row.first_name,row.last_name].join(" ").toLowerCase().includes(search.toLowerCase().trim()));
+  const size = 25;
+  const current = Math.min(page, Math.max(0, Math.ceil(matches.length / size) - 1));
+  const start = current * size;
+  const displayedRows = matches.slice(start,start+size);
 
   return (
     <section
       data-tutorial="subscriber-overview"
       className="w-full overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm"
     >
-      <div className="flex items-end justify-between gap-4 px-5 py-4">
+      <div className="flex flex-wrap items-end justify-between gap-2 px-4 py-4 sm:gap-4 sm:px-5">
         <div>
           <h1 className="text-2xl font-semibold text-gray-900">Subscribers</h1>
           <p className="mt-1 text-sm text-gray-600">
@@ -41,10 +51,17 @@ export default function SubscribersTable({
           </p>
         </div>
         <p data-tutorial="subscriber-total" className="text-sm font-semibold text-gray-700">
-          {displayedRows.length.toLocaleString()} total
+          {matches.length.toLocaleString()} total
         </p>
       </div>
-      <div className="overflow-x-auto">
+      {!isPlayback && <div className="aw-filters px-5">
+        <input type="search" aria-label="Search subscribers" placeholder="Search names or emails" value={search} onChange={event=>{setSearch(event.target.value);setPage(0)}}/>
+        <button type="button" className="aw-btn" disabled={!matches.length} onClick={()=>exportCsv("zuimi-subscribers",[
+          ["Email","First name","Last name","Subscribed"],
+          ...matches.map(r=>[r.email,r.first_name??"",r.last_name??"",r.subscribed_at]),
+        ])}><Download size={16}/>Export CSV</button>
+      </div>}
+      <div role="region" aria-label="Subscribers table" tabIndex={0} className="overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-500">
         <table className="w-full">
           <thead>
             <tr className="border-b border-gray-200">
@@ -84,6 +101,11 @@ export default function SubscribersTable({
           </tbody>
         </table>
       </div>
+      {matches.length>size && <div className="flex flex-wrap items-center gap-3 border-t p-4 text-sm">
+        <span aria-live="polite" className="mr-auto">{start + 1}–{start + displayedRows.length} of {matches.length}</span>
+        <button className="aw-btn" disabled={!current} onClick={()=>setPage(current-1)}>Previous</button>
+        <button className="aw-btn" disabled={start+size>=matches.length} onClick={()=>setPage(current+1)}>Next</button>
+      </div>}
     </section>
   );
 }

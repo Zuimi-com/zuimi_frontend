@@ -1,5 +1,5 @@
 function SkeletonLine({ className = "" }: { className?: string }) {
-  return <div className={`animate-pulse rounded bg-gray-200 ${className}`} />;
+  return <div className={`max-w-full animate-pulse rounded bg-gray-200 ${className}`} />;
 }
 
 export default function SectionSkeleton() {

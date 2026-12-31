@@ -8,7 +8,7 @@ async function proxy(request: NextRequest, context: Context) {
   if (origin && origin !== request.nextUrl.origin) return NextResponse.json({ detail: "Invalid origin." }, { status: 403 });
   const { path } = await context.params;
   const normalized = path.join("/");
-  const reportPath = /^community\/report-review(?:\/[0-9a-f-]{36}\/decide)?$/.test(normalized);
+  const reportPath = /^community\/report-review(?:\/[0-9a-f-]{36}(?:\/(?:decide|reopen))?)?$/.test(normalized);
   const ctoPath = normalized === "operators/forensics-ticket";
   if (!reportPath && !ctoPath) return NextResponse.json({ detail: "Not found." }, { status: 404 });
   if (ctoPath && request.method !== "POST" || reportPath && !["GET", "POST"].includes(request.method)) {

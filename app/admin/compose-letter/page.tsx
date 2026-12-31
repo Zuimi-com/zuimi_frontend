@@ -46,7 +46,7 @@ function ComposeLetterForm({ draft }: { draft?: NewsletterBroadcast }) {
   const summary = useGetNewsletterSummary(!isPlayback);
 
   return (
-    <main className="space-y-5">
+    <section className="min-w-0 space-y-5">
       <h1 className="text-2xl font-semibold text-gray-900">{draft ? "Edit Newsletter Draft" : "Compose Newsletter"}</h1>
       {summary.isError ? (
         <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
@@ -69,7 +69,7 @@ function ComposeLetterForm({ draft }: { draft?: NewsletterBroadcast }) {
           senderEmail={summary.data?.sender_email ?? ""}
         />
       </div>
-    </main>
+    </section>
   );
 }
 

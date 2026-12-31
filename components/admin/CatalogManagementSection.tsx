@@ -120,10 +120,10 @@ function ConfirmDialog({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/40 p-3 sm:p-4">
       <div
         data-tutorial="catalog-confirm-dialog"
-        className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl"
+        className="max-h-full w-full max-w-sm overflow-y-auto rounded-2xl bg-white p-4 shadow-2xl sm:p-6"
       >
         <div className="mb-4 flex items-start gap-3">
           <div
@@ -220,7 +220,11 @@ function EntitySection({
     status: demoState === "reactivate" ? "inactive" : "active",
     updatedAt: new Date().toISOString(),
   };
-  const displayRows = isPlayback ? [fixtureRow] : rows;
+  const [search,setSearch]=useState("");
+  const [status,setStatus]=useState("");
+  const displayRows = isPlayback ? [fixtureRow] : rows.filter(r =>
+    (!status || r.status === status) &&
+    [r.primary,r.secondary].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
 
   const activeCount = displayRows.filter(
     (item) => item.status === "active",
@@ -504,7 +508,7 @@ function EntitySection({
                   data-tutorial={`catalog-${tutorialSlug}-submit`}
                   type="submit"
                   disabled={isPlayback || isBusy || !form.primary.trim()}
-                  className="inline-flex w-full flex-1 items-center justify-center gap-2 rounded-lg bg-linear-to-r from-[#0f4ea8] to-[#1684ef] px-4 py-2.5 text-sm font-semibold text-white transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex w-full flex-1 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {isBusy ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -537,10 +541,10 @@ function EntitySection({
   return (
     <section
       data-tutorial={`catalog-${tutorialSlug}-overview`}
-      className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-lg shadow-slate-200/60"
+      className="overflow-hidden rounded-2xl border border-slate-200 bg-white"
     >
       {/* Header */}
-      <div className="bg-linear-to-r from-slate-50 via-white to-blue-50 px-6 py-5">
+      <div className="border-b border-slate-100 p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-start gap-3">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-100">
@@ -554,7 +558,7 @@ function EntitySection({
             </div>
           </div>
 
-          <div className="flex flex-col items-end gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={() => {
@@ -600,7 +604,15 @@ function EntitySection({
         <>
           {canManage && !editingId && (adding || isPlayback) && entryForm}
           {/* Data Section */}
-          <div className="px-6 py-6">
+          <div className="px-4 pb-5 sm:px-6">
+            {!isPlayback && <div className="aw-filters">
+              <input type="search" value={search} aria-label={`Search ${title}`} placeholder={`Search ${title.toLowerCase()}`}
+                onChange={e=>setSearch(e.target.value)} />
+              <select value={status} aria-label="Filter status" onChange={e=>setStatus(e.target.value)}>
+                <option value="">All statuses</option><option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </div>}
             {isLoading && !isPlayback ? (
               <div className="space-y-3">
                 {[1, 2, 3].map((i) => (
@@ -624,14 +636,14 @@ function EntitySection({
                   )}
                 </div>
                 <p className="mb-1 text-sm font-medium text-slate-600">
-                  No {title.toLowerCase()} yet
+                  {rows.length ? "No matching entries" : `No ${title.toLowerCase()} yet`}
                 </p>
                 <p className="text-xs text-slate-500">
-                  Select Add New Entry to create the first record.
+                  {rows.length ? "Try another search or clear the status filter." : canManage ? "Select Add New Entry to create the first record." : ""}
                 </p>
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <div role="region" aria-label="Catalog results table" tabIndex={0} className="overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-500">
                 <table className="w-full">
                   <thead>
                     <tr className="border-b border-slate-200">
