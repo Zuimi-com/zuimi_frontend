@@ -70,9 +70,9 @@ export default function ImageUploader() {
         data-tutorial="image-picker"
         className="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-300 p-8 transition hover:border-indigo-400 bg-indigo-50/40"
       >
-        <UploadCloud className="mb-2 h-8 w-8 text-gray-400" />
+        <UploadCloud className="mb-2 h-8 w-8 text-slate-500" />
         <span className="text-sm text-gray-500">Choose images</span>
-        <span className="mt-1 text-xs text-gray-400">JPG, PNG, GIF, or WEBP · 5MB each</span>
+        <span className="mt-1 text-xs text-slate-500">JPG, PNG, GIF, or WEBP · 5MB each</span>
         <input
           type="file"
           multiple
@@ -121,7 +121,7 @@ export default function ImageUploader() {
         data-tutorial="image-upload"
         onClick={handleSubmit}
         disabled={isPlayback || !files.length || upload.isPending}
-        className="mt-6 w-full rounded-lg bg-orange-500 py-2.5 text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
+        className="aw-btn primary mt-6 w-full disabled:cursor-not-allowed disabled:opacity-50"
       >
         {upload.isPending ? "Uploading images…" : "Upload Images"}
       </button>
