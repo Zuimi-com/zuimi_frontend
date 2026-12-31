@@ -57,8 +57,7 @@ function HelpForm() {
             {linked && !payments.some((item) => item.reference === linked) && <option value={linked}>{linked}</option>}
             {payments.map((item) => (
               <option key={item.reference} value={item.reference}>
-                {naira(item.amount / 100)}, {dateTime(item.created_at)}
-                {item.credited ? ", tokens added" : ", no tokens added"}
+                {naira(item.amount / 100)}, {item.credited ? "tokens added" : "no tokens added"}, {dateTime(item.created_at)}
               </option>
             ))}
           </select>
