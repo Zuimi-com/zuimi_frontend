@@ -146,7 +146,6 @@ export function List({
             </button>
           </form>
         )}
-        {filters}
         <button
           className="aw-btn"
           aria-label="Refresh results"
@@ -155,6 +154,7 @@ export function List({
         >
           <RefreshCw size={15} />
         </button>
+        {filters}
       </div>
       <Result query={query}>
         {data?.results.length ? (

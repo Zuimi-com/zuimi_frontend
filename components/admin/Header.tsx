@@ -65,7 +65,7 @@ export default function Header({
       </div>
       <div className="flex-1" />
       {!menuOpen && <Commands key={path} />}
-      <AdminPageHelp key={path} />
+      <AdminPageHelp key={"help-" + path} />
       <span
         className="aw-avatar"
         data-tutorial="admin-header-identity"

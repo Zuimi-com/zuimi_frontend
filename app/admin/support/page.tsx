@@ -92,8 +92,15 @@ export default function Cases() {
                   #{c.id} · {c.topic} · {c.person.name}
                 </small>
                 <strong>{c.subject}</strong>
-                <small>
-                  {c.assigned_to?.name || "Unassigned"} · {when(c.last_message_at)}
+                <small title={when(c.last_message_at)}>
+                  {c.assigned_to?.name || "Unassigned"} ·{" "}
+                  {new Date(c.last_message_at).toLocaleString("en-GB", {
+                    day: "numeric",
+                    month: "short",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    timeZone: "Africa/Lagos",
+                  })}
                 </small>
               </span>
               <Badge tone={c.status}>{status[c.status]}</Badge>
@@ -150,7 +157,7 @@ function Thread({ item: c }: { item: SupportCaseDetail }) {
           {c.film_title && <span>{c.film_title}</span>}
           {c.payment && <Link href={deskPath("payments", c.payment)}>Payment {c.payment}</Link>}
         </div>
-        <small>Assigned to {c.assigned_to?.name || "nobody"}</small>
+        <small>{c.assigned_to ? "Assigned to " + c.assigned_to.name : "Unassigned"}</small>
         {manage() && (
           <div className="sd-buttons">
             <button

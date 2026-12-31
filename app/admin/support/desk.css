@@ -210,7 +210,7 @@
   color: var(--muted);
   gap: 12px;
 }
-.sd-detail:focus {
+.aw .sd-detail:focus-visible:not(main) {
   outline: none;
 }
 .sd-detail,
@@ -340,7 +340,7 @@
     z-index: 1;
   }
   .sd-list[data-selected="true"] form {
-    flex-basis: 100%;
+    flex-basis: calc(100% - 58px);
   }
 }
 @media (max-width: 650px) {
@@ -362,7 +362,7 @@
     max-width: 94px;
   }
   .sd-tools form {
-    flex-basis: 100%;
+    flex-basis: calc(100% - 58px);
   }
   :is(.sd, .sd-modal) :is(input, textarea, select) {
     font-size: 16px !important;
