@@ -253,3 +253,21 @@ test('newsletter image actions are visible without hover on a touch screen', { t
   assert.equal(await copy.evaluate(node => getComputedStyle(node.parentElement).opacity), '1');
   await noPageOverflow(page);
 });
+
+test('grouped navigation routes catalogue readers to the first permitted tab', async t => {
+  const browser = await openBrowser(t);
+  const page = await dashboardPage(t, browser, 1280, {
+    ...superuser, is_superuser: false, capabilities: {}, permissions: { catalog: 'view' },
+  });
+  await page.route('**/api/admin/backend/**', route => route.fulfill({ json: [] }));
+  await page.goto('/admin');
+  const group = page.getByRole('link', {name: 'People & genres'});
+  assert.equal(await group.getAttribute('href'), '/admin/directors');
+  await group.click();
+  const tabs = page.getByRole('navigation', {name: 'Section pages'});
+  await tabs.waitFor();
+  assert.deepEqual(await tabs.getByRole('link').allTextContents(), ['Directors', 'Actors', 'Genres']);
+  await page.getByRole('button', {name:'Toggle sidebar'}).click();
+  assert.equal(await group.isVisible(), false);
+  await noPageOverflow(page);
+});
