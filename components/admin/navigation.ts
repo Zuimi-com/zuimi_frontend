@@ -2,6 +2,7 @@ import {
   BookOpen,
   MessagesSquare,
   UserSearch,
+  MailX,
   CalendarRange,
   Clapperboard,
   Contact,
@@ -38,6 +39,7 @@ const groups: { title: string; items: Item[] }[] = [
     items: [
       { path: "/admin/support", label: "Case inbox", icon: MessagesSquare },
       { path: "/admin/support/users", label: "User directory", icon: UserSearch },
+      { path: "/admin/support/blocked-emails", label: "Blocked emails", icon: MailX },
     ],
   },
   {

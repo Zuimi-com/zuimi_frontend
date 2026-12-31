@@ -39,7 +39,8 @@ async function desk(t, permissions, api, width = 1360) {
     const request = r.request(),
       url = new URL(request.url()),
       key = url.pathname.split("/backend/")[1].replace(/\/$/, "");
-    if (request.method() !== "GET") writes.push([request.method(), key, request.postDataJSON()]);
+    if (request.method() !== "GET")
+      writes.push([request.method(), key, request.postData() ? request.postDataJSON() : null]);
     const json = api(key, url.searchParams, request);
     if (json === undefined) {
       errors.push(key);
@@ -157,4 +158,29 @@ test("deleted user can be restored only with account management and a reason", a
   await button.click();
   await dialog.waitFor({ state: "hidden" });
   assert.deepEqual(writes, [["POST", "support/users/u1/restore", { reason }]]);
+});
+test("blocked email list requires accounts management and confirmation before DELETE", async (t) => {
+  const { page, writes } = await desk(
+    t,
+    { accounts: "manage" },
+    (key, q, r) =>
+      key === "support/blocked-emails"
+        ? list({ id: 4, email: person.email, created_at: date, reason, blocked_by: "Admin" })
+        : key === "support/blocked-emails/4"
+          ? null
+          : undefined,
+    320,
+  );
+  await page.goto("/admin/support/blocked-emails");
+  await page.getByRole("button", { name: "Unblock", exact: true }).click();
+  assert.equal(writes.length, 0);
+  await page.getByRole("button", { name: "Confirm unblock" }).click();
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  assert.deepEqual(writes, [["DELETE", "support/blocked-emails/4", null]]);
+  await fits(page);
+});
+test("blocked addresses stay inaccessible to ordinary support managers", async (t) => {
+  const { page } = await desk(t, { support: "manage" }, () => undefined);
+  await page.goto("/admin/support/blocked-emails");
+  await page.getByText("Access restricted").waitFor();
 });
