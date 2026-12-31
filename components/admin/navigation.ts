@@ -3,6 +3,7 @@ import {
   MessagesSquare,
   UserSearch,
   MailX,
+  CreditCard,
   CalendarRange,
   Clapperboard,
   Contact,
@@ -39,6 +40,7 @@ const groups: { title: string; items: Item[] }[] = [
     items: [
       { path: "/admin/support", label: "Case inbox", icon: MessagesSquare },
       { path: "/admin/support/users", label: "User directory", icon: UserSearch },
+      { path: "/admin/support/payments", label: "Payment review", icon: CreditCard },
       { path: "/admin/support/blocked-emails", label: "Blocked emails", icon: MailX },
     ],
   },

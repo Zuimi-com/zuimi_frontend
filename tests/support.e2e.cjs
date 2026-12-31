@@ -184,3 +184,60 @@ test("blocked addresses stay inaccessible to ordinary support managers", async (
   await page.goto("/admin/support/blocked-emails");
   await page.getByText("Access restricted").waitFor();
 });
+const payment = {
+  reference: "ref-12",
+  amount: 340000,
+  status: "PENDING",
+  created_at: date,
+  person,
+  email: person.email,
+  state: "not_confirmed",
+  options: ["goodwill", "ask", "decline"],
+  tokens_due: "34",
+  goodwill_needs_superuser: true,
+  cases: [],
+  resolutions: [],
+};
+test("payment limits, kobo conversion and confirmation before Paystack check", async (t) => {
+  const { page, writes } = await desk(
+    t,
+    { support: "manage" },
+    (key) =>
+      ({
+        "support/payments": list(payment),
+        "support/payments/ref-12": payment,
+        "support/payments/ref-12/check": { ...payment, found_at_paystack: false },
+      })[key],
+    390,
+  );
+  await page.goto("/admin/support/payments?id=ref-12");
+  await page.getByRole("heading", { name: /3,400.00/ }).waitFor();
+  assert.ok(await page.getByRole("button", { name: /Cover at Zuimi/ }).isDisabled());
+  assert.equal(await page.getByText("Credit payment").count(), 0);
+  await page.getByText("Check with Paystack").click();
+  assert.equal(writes.length, 0);
+  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  assert.deepEqual(writes, [["POST", "support/payments/ref-12/check", {}]]);
+  await fits(page);
+});
+test("payment decisions send an audit reason separately from messages", async (t) => {
+  const { page, writes } = await desk(
+    t,
+    { support: "manage" },
+    (key) =>
+      ({
+        "support/payments": list(payment),
+        "support/payments/ref-12": payment,
+        "support/payments/ref-12/resolve": payment,
+      })[key],
+  );
+  await page.goto("/admin/support/payments?id=ref-12");
+  await page.getByText("Decline claim").click();
+  const confirm = page.getByRole("button", { name: "Confirm", exact: true });
+  assert.ok(await confirm.isDisabled());
+  await page.getByLabel("Reason for the audit log").fill(reason);
+  await confirm.click();
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  assert.deepEqual(writes, [["POST", "support/payments/ref-12/resolve", { outcome: "decline", reason }]]);
+});
