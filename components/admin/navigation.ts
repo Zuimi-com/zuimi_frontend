@@ -1,6 +1,7 @@
 import {
   BookOpen,
   MessagesSquare,
+  UserSearch,
   CalendarRange,
   Clapperboard,
   Contact,
@@ -36,6 +37,7 @@ const groups: { title: string; items: Item[] }[] = [
     title: "Support desk",
     items: [
       { path: "/admin/support", label: "Case inbox", icon: MessagesSquare },
+      { path: "/admin/support/users", label: "User directory", icon: UserSearch },
     ],
   },
   {

@@ -97,3 +97,64 @@ test("read-only case reviewers cannot write or view blocked addresses", async (t
   await page.getByText("Access restricted").waitFor();
   assert.deepEqual(writes, []);
 });
+const profile = {
+  ...person,
+  joined_at: date,
+  limits: [],
+  transactions: [],
+  reports: [],
+  cases: [],
+  payments: [],
+  films: [],
+  history: [],
+  balance: "12",
+  tokens_left_to_give: "5",
+  signup_method: "email",
+};
+const reason = "Verified against the receipt";
+test("user corrections respect allowance and surface backend reasons without exposing account controls", async (t) => {
+  const { page, writes } = await desk(
+    t,
+    { support: "manage" },
+    (key) =>
+      ({
+        "support/users": list(profile),
+        "support/users/u1": profile,
+        "support/users/u1/wallet": { errorStatus: 409, detail: "Already settled" },
+      })[key],
+    390,
+  );
+  await page.goto("/admin/support/users?id=u1");
+  await page.getByText("Correct balance").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Reason for the audit log").fill(reason);
+  await dialog.getByLabel("Token adjustment").fill("6");
+  const button = dialog.getByRole("button", { name: /Confirm correct/ });
+  assert.ok(await button.isDisabled());
+  await dialog.getByLabel("Token adjustment").fill("4");
+  await button.click();
+  await dialog.getByText("Already settled").waitFor();
+  assert.deepEqual(writes, [["POST", "support/users/u1/wallet", { amount: "4", reason }]]);
+  assert.equal(await page.getByText("Delete account").count(), 0);
+  await fits(page);
+});
+test("deleted user can be restored only with account management and a reason", async (t) => {
+  const deleted = { ...profile, deleted_at: date, wipe_after: date };
+  const { page, writes } = await desk(
+    t,
+    { support: "view", accounts: "manage" },
+    (key) =>
+      ({ "support/users": list(deleted), "support/users/u1": deleted, "support/users/u1/restore": profile })[
+        key
+      ],
+  );
+  await page.goto("/admin/support/users?id=u1");
+  await page.getByText("Restore account", { exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  const button = dialog.getByRole("button", { name: /Confirm restore/ });
+  assert.ok(await button.isDisabled());
+  await dialog.getByLabel("Reason for the audit log").fill(reason);
+  await button.click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.deepEqual(writes, [["POST", "support/users/u1/restore", { reason }]]);
+});
