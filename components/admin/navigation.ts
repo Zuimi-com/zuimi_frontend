@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  MessagesSquare,
   CalendarRange,
   Clapperboard,
   Contact,
@@ -29,6 +30,12 @@ const groups: { title: string; items: Item[] }[] = [
       { path: "/admin", label: "Dashboard", icon: LayoutDashboard },
       { path: "/admin/review", label: "Review queue", icon: Inbox },
       { path: "/eco/boarddash/55019", label: "Coordination board", icon: CalendarRange },
+    ],
+  },
+  {
+    title: "Support desk",
+    items: [
+      { path: "/admin/support", label: "Case inbox", icon: MessagesSquare },
     ],
   },
   {

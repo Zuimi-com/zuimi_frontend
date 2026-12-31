@@ -1,0 +1,99 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright");
+const baseURL = process.env.ZUIMI_E2E_BASE_URL || "http://127.0.0.1:3303";
+assert.ok(["127.0.0.1", "localhost"].includes(new URL(baseURL).hostname));
+const date = "2026-12-24T12:00:00Z";
+const person = {
+  id: "u1",
+  name: "Test Viewer",
+  email: "viewer@example.test",
+  user_name: "viewer",
+  is_active: true,
+  online: true,
+};
+const ticket = {
+  id: 7,
+  person,
+  subject: "Missing film",
+  status: "open",
+  topic: "film",
+  assigned_to: null,
+  last_message_at: date,
+  messages: [{ id: 1, body: "I paid yesterday", author_name: person.name, created_at: date }],
+};
+const list = (...results) => ({ count: results.length, results, next: null, previous: null });
+async function desk(t, permissions, api, width = 1360) {
+  const browser = await chromium.launch({ executablePath: process.env.ZUIMI_BROWSER_PATH || undefined });
+  const page = await browser.newPage({ baseURL, viewport: { width, height: 810 } });
+  page.setDefaultTimeout(18000);
+  const errors = [],
+    writes = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("**/api/admin/session", (r) =>
+    r.fulfill({
+      json: { user: { id: "admin", email: "agent@example.test", is_dashboard_admin: true, permissions } },
+    }),
+  );
+  await page.route("**/api/admin/backend/**", async (r) => {
+    const request = r.request(),
+      url = new URL(request.url()),
+      key = url.pathname.split("/backend/")[1].replace(/\/$/, "");
+    if (request.method() !== "GET") writes.push([request.method(), key, request.postDataJSON()]);
+    const json = api(key, url.searchParams, request);
+    if (json === undefined) {
+      errors.push(key);
+      return r.abort();
+    }
+    if (json === null) return r.fulfill({ status: 204 });
+    return r.fulfill({ json, status: json.errorStatus || 200 });
+  });
+  t.after(async () => {
+    await browser.close();
+    assert.deepEqual(errors, []);
+  });
+  return { page, writes };
+}
+async function fits(page) {
+  assert.ok(await page.getByRole("main").evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+}
+test("support case permissions, reply validation and mobile thread", async (t) => {
+  const { page, writes } = await desk(
+    t,
+    { support: "manage" },
+    (key) =>
+      ({
+        "support/cases": { ...list(ticket), open_count: 1 },
+        "support/cases/7": ticket,
+        "support/cases/7/reply": { ...ticket, status: "waiting" },
+      })[key],
+    320,
+  );
+  await page.goto("/admin/support");
+  await page.getByRole("link", { name: /Missing film/ }).click();
+  await page.getByText("I paid yesterday").waitFor();
+  await fits(page);
+  const reply = page.getByLabel("Reply to viewer");
+  await reply.fill("   ");
+  const send = page.getByRole("button", { name: "Send reply" });
+  assert.ok(await send.isDisabled());
+  await reply.fill("Your film is now available.");
+  await send.click();
+  await page.waitForFunction(() => document.querySelector("textarea")?.value === "");
+  assert.deepEqual(writes, [["POST", "support/cases/7/reply", { message: "Your film is now available." }]]);
+});
+test("read-only case reviewers cannot write or view blocked addresses", async (t) => {
+  const { page, writes } = await desk(
+    t,
+    { support: "view" },
+    (key) => ({ "support/cases": list(ticket), "support/cases/7": ticket })[key],
+  );
+  await page.goto("/admin/support?id=7");
+  await page.getByText("I paid yesterday").waitFor();
+  assert.equal(await page.getByLabel("Reply to viewer").count(), 0);
+  assert.equal(await page.getByText("Take case").count(), 0);
+  assert.equal(await page.getByText("Blocked emails").count(), 0);
+  await page.goto("/admin/reports");
+  await page.getByText("Access restricted").waitFor();
+  assert.deepEqual(writes, []);
+});
