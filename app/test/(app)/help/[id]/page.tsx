@@ -8,6 +8,7 @@ import PictureField from "@/components/viewer/help/PictureField";
 import PageHead from "@/components/viewer/PageHead";
 import { FormError, LoadError, Loading } from "@/components/viewer/ui";
 import { FormProblem, useForm } from "@/components/viewer/useForm";
+import { ViewerApiError } from "@/lib/viewer/api";
 import { dateTime } from "@/lib/viewer/format";
 import { HelpCaseDetail, HelpMessage, useHelpActions, useHelpCase } from "@/lib/viewer/support";
 
@@ -71,10 +72,11 @@ export default function HelpCasePage() {
   const number = /^\d{1,15}$/.test(id) ? Number(id) : null;
   const query = useHelpCase(number);
   const item = query.data;
+  const missing = number === null || (query.error instanceof ViewerApiError && query.error.status === 404);
   return (
     <div className="page read">
       <PageHead title={item?.subject ?? "Your message"} back={{ href: "/test/help", label: "Back to Get help" }} />
-      {number === null ? (
+      {missing ? (
         <p className="mut">We couldn’t find that message.</p>
       ) : item ? (
         <>
