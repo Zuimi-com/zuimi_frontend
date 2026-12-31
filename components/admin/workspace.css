@@ -5,6 +5,17 @@
   --wash: #efedff;
   --line: #e5e7ee;
   --surface: #f6f7fb;
+  /* Keep shared form and table utilities on the admin palette. */
+  --color-blue-50: var(--wash);
+  --color-blue-100: #e8e3ff;
+  --color-blue-200: #d4cdff;
+  --color-blue-500: #7962ee;
+  --color-blue-600: var(--accent);
+  --color-blue-700: #503ac9;
+  --color-blue-800: #402eaa;
+  --color-indigo-600: var(--accent);
+  --color-slate-950: var(--ink);
+  --color-slate-200: var(--line);
   --pad: clamp(22px, 2.65vw, 50px);
   --gap: clamp(14px, 1.5vw, 22px);
   background: var(--surface);
@@ -287,4 +298,31 @@
   .aw-stage small {
     display: none;
   }
+}
+
+.aw-page table thead {
+  color: var(--muted);
+  background: #f9faff;
+}
+.aw-page table th {
+  font-weight: 600;
+  font-size: 13px;
+}
+.aw-page table tbody tr:hover {
+  background: #f8f8fe;
+}
+.aw-page :is(button.bg-slate-950, button.bg-blue-600) {
+  background-color: var(--accent);
+  border-radius: 9px;
+  font-weight: 500;
+}
+.aw-page :is(button.bg-slate-950, button.bg-blue-600):enabled:hover {
+  background-color: var(--color-blue-700);
+}
+.aw-page :is(input, select, textarea) {
+  accent-color: var(--accent);
+}
+.aw-page :is(article, section, form).bg-white:not([role="dialog"]) {
+  border-radius: 15px;
+  box-shadow: 0 1px 3px #17173508;
 }
