@@ -325,3 +325,26 @@ test('team drawer rejects personal email addresses and closes without sending an
   await drawer.waitFor({state:'hidden'});
   assert.deepEqual(writes,[]);
 });
+
+test('operator access changes require confirmation and forensics waits for an explicit launch', async t => {
+  const browser = await openBrowser(t);
+  const page = await dashboardPage(t, browser, 320);
+  const writes = [];
+  await page.route('**/api/admin/backend/operators**', route => {
+    if (route.request().method() !== 'GET') writes.push(route.request().method());
+    return route.fulfill({ json: [
+      { id: 'user1', email: 'ctoadmin@example.test', enabled: true, active: true, role: 'cto' },
+    ] });
+  });
+  await page.goto('/admin/operators');
+  await page.getByRole('button', { name: 'Disable', exact: true }).click();
+  const confirm = page.getByRole('dialog');
+  await confirm.getByRole('button', { name: 'Cancel' }).click();
+  await confirm.waitFor({ state: 'hidden' });
+  await noPageOverflow(page);
+  await page.goto('/admin/forensics');
+  await page.getByRole('button', { name: 'Open forensics console' }).waitFor();
+  assert.equal(await page.getByRole('main').count(), 1);
+  await noPageOverflow(page);
+  assert.deepEqual(writes, []);
+});
