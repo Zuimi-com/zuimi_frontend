@@ -3,7 +3,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "./api";
-import type { Comment, CommunityProfile, Page, Post, Target } from "./types";
+import type { Comment, CommunityProfile, Page, Post, ReportTarget, Target } from "./types";
 
 const ROOT = "community";
 
@@ -76,7 +76,7 @@ export function useCommunityActions() {
       ),
     ),
     report: useMutation(
-      call(({ target, reason, details }: { target: Target; reason: string; details: string }) =>
+      call(({ target, reason, details }: { target: ReportTarget; reason: string; details: string }) =>
         api("community/reports", { method: "POST", body: { [target.kind]: target.id, reason, details } }),
       ),
     ),

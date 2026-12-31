@@ -32,6 +32,10 @@ const ROUTES = [
   route("POST", `notifications/(read-all|${ID}/read)`),
   route("POST", "newsletter/subscribe"),
 
+  route("GET POST", "support/my-cases"),
+  route("GET", "support/my-cases/\\d+"),
+  route("POST", "support/my-cases/\\d+/reply"),
+
   route("GET", "community/(feed|notifications|notifications/unread-count|reports/guidelines|profiles/blocks)"),
   route("GET POST", "community/(posts|comments|reports|verification-requests)"),
   route("GET PATCH DELETE", `community/(posts|comments)/${ID}`),

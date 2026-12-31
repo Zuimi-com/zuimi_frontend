@@ -162,7 +162,7 @@ export type CommunityNotification = {
 };
 export type Report = {
   id: string;
-  target_type: "post" | "comment";
+  target_type: ReportTarget["kind"];
   reason: string;
   details: string;
   resolved: boolean;
@@ -179,6 +179,8 @@ export type VerificationRequest = {
 };
 export type Guidelines = { protected: string[]; prohibited: string[]; principles: string[] };
 export type Target = { kind: "post" | "comment"; id: string };
+/** Besides a post or comment, a person or a film's whole community can be reported. */
+export type ReportTarget = Target | { kind: "person" | "film"; id: string };
 
 export type PlaybackSession = {
   session_id: string;
