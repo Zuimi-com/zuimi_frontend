@@ -231,6 +231,7 @@ export function Modal({
   title: string;
   children: ReactNode;
   close: () => void;
+  /** Return text to show it instead of the success message. */
   submit: () => Promise<unknown>;
   action: string;
   success: string;
@@ -262,8 +263,9 @@ export function Modal({
           setBusy(true);
           setError("");
           try {
-            await submit();
-            toast.success(success);
+            const outcome = await submit();
+            if (typeof outcome === "string") toast(outcome);
+            else toast.success(success);
             close();
           } catch (err) {
             setError(supportErrorText(err));
