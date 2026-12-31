@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 
 import { axiosInstance } from "@/lib/axios";
 
-import { Page, SUPPORT } from "./support/shared";
+import { Page, refused, SUPPORT } from "./support/shared";
 
 export type ReportKind = "post" | "comment" | "person" | "film";
 export type ReportDecision =
@@ -64,11 +64,14 @@ export type ReportFilters = {
 
 const ROOT = "/community/report-review/";
 const REPORTS = "community-reports";
+// Trying a refusal again would hold a finished decision on screen for several seconds.
+const retry = (failures: number, error: unknown) => failures < 3 && !refused(error);
 
 export const useCommunityReports = (filters: ReportFilters = {}, enabled = true) =>
   useQuery({
     queryKey: [REPORTS, filters],
     enabled,
+    retry,
     queryFn: async () => (await axiosInstance.get<Page<CommunityReport>>(ROOT, { params: filters })).data,
     placeholderData: keepPreviousData,
   });
@@ -77,6 +80,7 @@ export const useCommunityReport = (id: string | null) =>
   useQuery({
     queryKey: [REPORTS, "detail", id],
     enabled: Boolean(id),
+    retry,
     queryFn: async () => (await axiosInstance.get<CommunityReportDetail>(`${ROOT}${id}/`)).data,
   });
 
