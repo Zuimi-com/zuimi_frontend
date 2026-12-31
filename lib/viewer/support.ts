@@ -2,12 +2,12 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { api } from "./api";
+import { api, ViewerApiError } from "./api";
 import { usePages } from "./community";
 
 export const HELP_TOPICS = {
-  payment: "A payment",
-  film: "A film",
+  payment: "A payment didn’t arrive",
+  film: "A film I bought",
   account: "Signing in or my account",
   community: "A person or a community",
 } as const;
@@ -38,11 +38,32 @@ export type HelpMessage = {
 
 export type HelpCaseDetail = HelpCase & { messages: HelpMessage[] };
 
+export const HELP_STATUS: Record<HelpCase["status"], string> = {
+  open: "Waiting for support",
+  waiting: "Support replied",
+  closed: "Closed",
+};
+
+/** One of the viewer's own payments. The amount is in kobo. */
+export type HelpPayment = { reference: string; amount: number; credited: boolean; created_at: string };
+
 /** A JPG, PNG or WebP picture up to 5 MB, such as a bank alert. */
 type Message = { message: string; attachment?: File | null };
 
 const HELP = "help";
 const ROOT = "support/my-cases";
+
+/** Why a message was not sent. Storing the picture can fail while messages still work. */
+const send = async (path: string, input: Message & Record<string, string | File | null | undefined>) => {
+  try {
+    return await api<HelpCaseDetail>(path, { method: "POST", body: messageBody(input) });
+  } catch (error) {
+    if (input.attachment && error instanceof ViewerApiError && error.status === 503) {
+      throw new ViewerApiError("The picture could not be saved. Try again, or send your message without it.", 503);
+    }
+    throw error;
+  }
+};
 
 /** Sends plain JSON unless there is a picture to carry. */
 function messageBody({ attachment, ...fields }: Message & Record<string, string | File | null | undefined>) {
@@ -55,6 +76,13 @@ function messageBody({ attachment, ...fields }: Message & Record<string, string 
 }
 
 export const useHelpCases = (enabled = true) => usePages<HelpCase>([HELP], ROOT, enabled);
+
+export const useHelpPayments = (enabled: boolean) =>
+  useQuery({
+    queryKey: ["community", HELP, "payments"],
+    enabled,
+    queryFn: () => api<HelpPayment[]>(`${ROOT}/payments`),
+  });
 
 export const useHelpCase = (id: number | null) =>
   useQuery({
@@ -71,12 +99,12 @@ export function useHelpActions() {
     /** payment is the reference of one of the viewer's own payments. */
     open: useMutation({
       mutationFn: (input: Message & { topic: HelpTopic; payment?: string; film?: string }) =>
-        api<HelpCaseDetail>(ROOT, { method: "POST", body: messageBody(input) }),
+        send(ROOT, input),
       onSuccess,
     }),
     reply: useMutation({
       mutationFn: ({ id, ...input }: Message & { id: number }) =>
-        api<HelpCaseDetail>(`${ROOT}/${id}/reply`, { method: "POST", body: messageBody(input) }),
+        send(`${ROOT}/${id}/reply`, input),
       onSuccess,
     }),
   };
