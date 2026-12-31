@@ -216,3 +216,41 @@ a.aw-row:hover {
     font-size: 16px;
   }
 }
+.aw-drawer {
+  margin: 0 0 0 auto;
+  max-height: 100dvh;
+  height: 100dvh;
+  width: min(520px, 100%);
+  max-width: 100vw;
+  color: var(--ink);
+  background: white;
+  overscroll-behavior: contain;
+  box-shadow: 0 0 60px #14132d25;
+}
+.aw-drawer::backdrop {
+  background: #15173055;
+  backdrop-filter: blur(2px);
+}
+.aw-drawer[open] {
+  animation: aw-drawer 0.23s ease-out;
+}
+.aw-drawer fieldset {
+  min-width: 0;
+}
+.aw-drawer input[type="radio"] {
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+}
+.aw-drawer input[type="datetime-local"] {
+  min-width: 0;
+  max-width: 100%;
+}
+@keyframes aw-drawer {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}

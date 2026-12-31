@@ -291,3 +291,23 @@ test('a deep link opens the requested report page without making a decision', as
   assert.equal(await page.getByRole('dialog').count(), 0);
   await noPageOverflow(page);
 });
+
+test('team drawer rejects personal email addresses and closes without sending an invite', async t=>{
+  const browser=await openBrowser(t);
+  const page=await dashboardPage(t,browser,320);
+  const writes=[];
+  await page.route('**/api/admin/backend/dashboard-admins',route=>{
+    if(route.request().method()!=='GET')writes.push(route.request().method());
+    return route.fulfill({json:{accounts:[],roles:[{id:'custom',label:'Custom',defaults:{}}],sections:[{id:'catalog',label:'Films',levels:['none','view','manage']}]}});
+  });
+  await page.goto('/admin/admins');
+  await page.getByRole('button',{name:'Invite admin'}).click();
+  const drawer=page.getByRole('dialog',{name:'Invite a dashboard admin'});
+  await drawer.getByLabel('Work email').fill('demo@example.test');
+  await drawer.getByRole('button',{name:'Send invitation'}).click();
+  await drawer.getByRole('alert').waitFor();
+  assert.ok(await drawer.evaluate(d=>d.scrollWidth<=d.clientWidth));
+  await page.keyboard.press('Escape');
+  await drawer.waitFor({state:'hidden'});
+  assert.deepEqual(writes,[]);
+});
