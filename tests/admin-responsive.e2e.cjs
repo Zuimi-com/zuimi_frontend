@@ -88,6 +88,20 @@ async function dashboardPage(t, browser, width, admin = superuser) {
   const context = await browser.newContext({ baseURL, viewport: { width, height: 720 }, hasTouch: width < 1024 });
   t.after(() => context.close());
   await context.route('**/api/admin/session', route => route.fulfill({ json: { user: admin } }));
+  // Supply every overview feed so a missing local session cannot redirect navigation tests to login.
+  const feeds = {
+    'movies': [],
+    'movies/admin/media/assets': [],
+    'coordination/applications': [],
+    'community/report-review': { count: 0, results: [], next: null },
+    'newsletter/waitlist': [],
+    'dashboard-admins/audit': { events: [] },
+  };
+  await context.route('**/api/admin/backend/**', route => {
+    const key = new URL(route.request().url()).pathname.split('/backend/')[1].replace(/\/$/, '');
+    if (route.request().method() !== 'GET' || !Object.hasOwn(feeds, key)) return route.abort();
+    return route.fulfill({ json: feeds[key] });
+  });
   await context.route('**/api/admin/backend/newsletter/admin/summary/**', route => route.fulfill({
     json: { subscriber_count: 12, draft_count: 3, queued_count: 0, sent_count: 6 },
   }));
