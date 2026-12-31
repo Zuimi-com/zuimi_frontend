@@ -117,3 +117,14 @@ test('keyboard search respects permissions and only offers writable destinations
  await dialog.getByRole('button',{name:'Close'}).click();
  await dialog.waitFor({state:'hidden'});
 });
+
+test('a creator deep link expands the record and keeps read-only review controls disabled',async t=>{
+ const source={source:'Direct',name:'Direct',referrer:''};
+ const page=await workspace(t,{creators:'view'},{'coordination/applications':[
+   {id:'c1',film_title:'Orchid',name:'Adé',status:'new',review_notes:'',first_source:source,latest_source:source,created_at:'2026-12-31T00:00:00Z'}
+ ]});
+ await page.goto('/admin/creator-applications#application-c1');
+ await page.locator('#application-c1[open]').waitFor();
+ assert.ok(await page.getByLabel('Review status').isDisabled());
+ assert.ok(await page.locator('main').evaluate(el=>el.scrollWidth<=el.clientWidth));
+});

@@ -243,7 +243,7 @@ export default function Board({ canManage, canViewCreators, canManageCreators, c
                   <td>
                     <span
                       style={{
-                        color: overdue(i, today) ? "#fda4af" : undefined,
+                        color: overdue(i, today) ? "#b42846" : undefined,
                       }}
                     >
                       {dateLabel(i.deadline)}
@@ -339,12 +339,7 @@ export default function Board({ canManage, canViewCreators, canManageCreators, c
             <span className="zb-pill" data-tone="green">
               <CircleDot size={9} /> Admin workspace
             </span>
-            <p className="mt-4">
-              African stories.
-              <br />
-              Built with intention.
-            </p>
-            <a href="/admin">Return to admin ↗</a>
+            <a href="/admin">Back to admin</a>
             <a href="/creators/apply/" target="_blank" rel="noreferrer">
               Creator application ↗
             </a>
@@ -375,30 +370,18 @@ export default function Board({ canManage, canViewCreators, canManageCreators, c
           </div>
           <header className="zb-hero">
             <div>
-              <p className="zb-eyebrow">From ambition to a functioning MVP</p>
-              <h1>
-                {
-                  (
-                    {
-                      overview: "Make progress visible.",
-                      work: "One team. Clear ownership.",
-                      scope: "Build what matters first.",
-                      ceo: "Give Zuimi a public voice.",
-                      creators: "The next wave of storytellers.",
-                      campaigns: "Know where creators find us.",
-                      logs: "Keep the context. Move forward.",
-                      weekly: "Commit to the next step.",
-                    } as Record<string, string>
-                  )[section]
-                }
-              </h1>
-              <p>
-                {section === "ceo"
-                  ? "Plan, write and track your X presence. Consistency is a commitment you can see."
-                  : section === "creators"
-                    ? "Review creator applications, follow up with intention and preserve the source of every introduction."
-                    : "MVP delivery and public brand-building, together. Africa-first film distribution. Pay for the films you choose."}
-              </p>
+              <p className="zb-eyebrow">Coordination board</p>
+              <h1>{sections.find(item => item.id === section)?.label}</h1>
+              <p>{({
+                overview: "Track overdue work, blockers and progress towards launch.",
+                work: "Assign tasks, check dependencies and update delivery dates.",
+                scope: "Check which launch requirements have been accepted.",
+                ceo: "Plan posts and track what has gone live on X.",
+                creators: "Review submissions and record follow-ups with filmmakers.",
+                campaigns: "See which outreach links bring in creator applications.",
+                logs: "Keep decisions, meeting notes and blockers with the work they affect.",
+                weekly: "Review this week’s commitments and plan the next ones.",
+              } as Record<string,string>)[section]}</p>
             </div>
             {canManage && <button
               className="zb-button zb-gradient"
