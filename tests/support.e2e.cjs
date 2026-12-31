@@ -241,3 +241,61 @@ test("payment decisions send an audit reason separately from messages", async (t
   await page.getByRole("dialog").waitFor({ state: "hidden" });
   assert.deepEqual(writes, [["POST", "support/payments/ref-12/resolve", { outcome: "decline", reason }]]);
 });
+test("film reports have no author, show evidence and can be reopened with a reason", async (t) => {
+  const item = {
+    id: "r1",
+    target: { type: "film", title: "Test film", body: "" },
+    author: null,
+    reason: "Spam",
+    report_count: 2,
+    created_at: date,
+  };
+  let resolved = false;
+  const { page, writes } = await desk(
+    t,
+    { reports: "manage" },
+    (key, q) => {
+      if (key === "community/report-review")
+        return q.get("target") === "all"
+          ? list({ ...item, resolved, decision: resolved ? "close_community" : "" })
+          : undefined;
+      if (key === "community/report-review/r1")
+        return {
+          ...item,
+          reports: [{ id: "r1", reporter: "Femi", details: "Spam links", created_at: date }],
+        };
+      if (key.endsWith("/decide")) {
+        resolved = true;
+        return item;
+      }
+      if (key.endsWith("/reopen")) {
+        resolved = false;
+        return item;
+      }
+    },
+    390,
+  );
+  await page.goto("/admin/reports");
+  await page.getByText(/View evidence/).click();
+  await page.getByText("Spam links").waitFor();
+  await page.getByRole("button", { name: "Review", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  assert.deepEqual(await dialog.locator("option").allTextContents(), [
+    "Dismiss report",
+    "Close film community",
+  ]);
+  await dialog.getByLabel("Action").selectOption("close_community");
+  await dialog.getByLabel("Reason for the audit log").fill(reason);
+  await dialog.getByText("Confirm decision").click();
+  await dialog.waitFor({ state: "hidden" });
+  await page.getByLabel("Report status").selectOption("resolved");
+  await page.getByRole("button", { name: "Undo decision" }).click();
+  await dialog.getByLabel("Reason for the audit log").fill(reason);
+  await dialog.getByText("Undo and reopen").click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.deepEqual(writes, [
+    ["POST", "community/report-review/r1/decide", { decision: "close_community", reason }],
+    ["POST", "community/report-review/r1/reopen", { reason }],
+  ]);
+  await fits(page);
+});

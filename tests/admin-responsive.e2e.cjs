@@ -210,7 +210,7 @@ test('movie upload, newsletter formatting and report review stay usable on a pho
   const browser = await openBrowser(t);
   const page = await dashboardPage(t, browser, 320);
   await page.route(/\/api\/admin\/backend\/(?:movies|producers)\//, route => route.fulfill({ json: [] }));
-  await page.route(/\/api\/admin\/backend\/community\/report-review\?(?:.*)/, route => route.fulfill({
+  await page.route(/\/api\/admin\/backend\/community\/report-review\/?\?(?:.*)/, route => route.fulfill({
     json: {
       count: 1, next: null, results: [{
         id: 'report-1', reason: 'Fixture report', details: '', created_at: '2026-12-01T11:00:00Z',
@@ -301,7 +301,7 @@ test('a deep link opens the requested report page without making a decision', as
   });
   await page.goto('/admin/reports?page=2#report-last-report');
   await page.locator('#report-last-report').waitFor();
-  assert.deepEqual([...new Set(requests)], ['GET ?status=pending&page=2']);
+  assert.deepEqual([...new Set(requests)], ['GET ?status=pending&target=all&page=2']);
   assert.equal(await page.getByRole('dialog').count(), 0);
   await noPageOverflow(page);
 });

@@ -14,7 +14,7 @@ type Reports = {
     reason: string;
     created_at: string;
     target: { title: string; type: string };
-    author: { name: string };
+    author: { name: string } | null;
   }>;
 };
 export type Review = {
@@ -60,7 +60,7 @@ export function useReviews(enabled = true) {
     ...config("reports", "reports"),
     initialPageParam: 1,
     queryFn: async ({ pageParam }) =>
-      (await axiosInstance.get<Reports>(`/community/report-review?status=pending&page=${pageParam}`)).data,
+      (await axiosInstance.get<Reports>(`/community/report-review?status=pending&target=all&page=${pageParam}`)).data,
     getNextPageParam: (last, pages) => (last.next ? pages.length + 1 : undefined),
   });
   // A disabled query can still hold a previous response after a role change.
