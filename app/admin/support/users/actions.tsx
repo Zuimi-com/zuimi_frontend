@@ -35,7 +35,7 @@ export default function Actions({ user: u }: { user: User }) {
       if (u.limits.length) allowed.push("lift");
       if (u.awaiting_activation) allowed.push("verify");
       if (u.two_factor_enabled) allowed.push("two");
-      if (u.signup_method === "email" && !u.blocked_at) allowed.push("reset");
+      if (u.signup_method !== "google" && !u.blocked_at) allowed.push("reset");
     }
     allowed.push("wallet", "film");
   }
