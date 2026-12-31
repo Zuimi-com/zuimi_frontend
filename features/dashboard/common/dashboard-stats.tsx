@@ -19,6 +19,7 @@ import { useAdminAuth } from "../context/admin-auth-context";
 import { canVisitAdminPage, hasAdminPermission } from "../permissions";
 import { dailyActivity, exportCsv } from "../activity";
 import { useAdminTutorial } from "@/components/admin/tutorials/AdminTutorialProvider";
+import Commands from "@/components/admin/workspace/Commands";
 import Growth, { Trend } from "@/components/admin/workspace/Growth";
 import { ReviewList, Thumbnail } from "@/components/admin/workspace/ReviewList";
 import { useReviews, filmStatus } from "@/components/admin/workspace/useReviews";
@@ -209,16 +210,20 @@ export default function DashboardStats() {
               Export CSV
             </button>
           )}
-          {hasAdminPermission(admin, "newsletter", "manage") && (
-            <Link
-              className="aw-btn primary"
-              href="/admin/compose-letter"
-              data-tutorial="admin-compose-shortcut"
-              onClick={(e) => isPlayback && e.preventDefault()}
-            >
-              <PenLine size={16} />
-              Compose letter
-            </Link>
+          {!isPlayback ? (
+            <Commands quick />
+          ) : (
+            hasAdminPermission(admin, "newsletter", "manage") && (
+              <Link
+                className="aw-btn primary"
+                href="/admin/compose-letter"
+                data-tutorial="admin-compose-shortcut"
+                onClick={(e) => isPlayback && e.preventDefault()}
+              >
+                <PenLine size={16} />
+                Compose letter
+              </Link>
+            )
           )}
         </div>
       </div>

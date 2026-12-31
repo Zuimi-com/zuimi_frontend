@@ -99,3 +99,21 @@ test('overview-only admins receive totals without fetching subscriber addresses'
  assert.equal(await page.getByLabel('Date range').count(),0);
  assert.equal(await page.getByText('Needs review').count(),0);
 });
+
+test('keyboard search respects permissions and only offers writable destinations in Quick add',async t=>{
+ const page=await workspace(t,{newsletter:'manage',overview:'view'},{'newsletter/admin/summary':{subscriber_count:0},'newsletter/waitlist':[]});
+ await page.goto('/admin');
+ await page.getByRole('button',{name:'Search workspace'}).waitFor();
+ await page.keyboard.press('Control+k');
+ const dialog=page.getByRole('dialog');
+ await dialog.waitFor();
+ assert.equal(await dialog.getByText('Films').count(),0);
+ await dialog.getByRole('searchbox').fill('letter');
+ await dialog.getByRole('link',{name:'Compose letter'}).waitFor();
+ await page.keyboard.press('Escape');
+ await page.getByRole('button',{name:'Quick add'}).click();
+ await dialog.getByRole('link',{name:'Upload image'}).waitFor();
+ assert.equal(await dialog.getByRole('link',{name:'Add film'}).count(),0);
+ await dialog.getByRole('button',{name:'Close'}).click();
+ await dialog.waitFor({state:'hidden'});
+});

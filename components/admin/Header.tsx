@@ -5,6 +5,7 @@ import { ChevronRight, Menu, PanelLeft, X } from "lucide-react";
 import { type Ref } from "react";
 import { usePathname } from "next/navigation";
 import { initials, navigation } from "./navigation";
+import Commands from "./workspace/Commands";
 import AdminPageHelp from "./tutorials/AdminPageHelp";
 
 type HeaderProps = {
@@ -63,6 +64,7 @@ export default function Header({
         <span className="truncate font-medium">{title ?? "Admin"}</span>
       </div>
       <div className="flex-1" />
+      {!menuOpen && <Commands key={path} />}
       <AdminPageHelp key={path} />
       <span
         className="aw-avatar"
