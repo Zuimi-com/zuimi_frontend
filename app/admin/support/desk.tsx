@@ -4,7 +4,7 @@ import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { ArrowLeft, ChevronLeft, ChevronRight, RefreshCw, Search, X, Inbox } from "lucide-react";
 import { useAdminAuth } from "@/features/dashboard/context/admin-auth-context";
 import { hasAdminPermission } from "@/features/dashboard/permissions";
-import { supportErrorText, type Page } from "@/features/dashboard/service/support/shared";
+import { refused, supportErrorText, type Page } from "@/features/dashboard/service/support/shared";
 import { useAdminTutorial } from "@/components/admin/tutorials/AdminTutorialProvider";
 import toast from "react-hot-toast";
 
@@ -47,6 +47,7 @@ export function Badge({ children, tone = "" }: { children: ReactNode; tone?: str
   );
 }
 type Query = {
+  data?: unknown;
   isPending: boolean;
   isError: boolean;
   error: unknown;
@@ -55,22 +56,29 @@ type Query = {
   isPlaceholderData?: boolean;
 };
 export function Result({ query, children }: { query: Query; children: ReactNode }) {
-  if (query.isError)
-    return (
-      <div className="sd-note" role="alert">
-        {supportErrorText(query.error)}{" "}
-        <button className="aw-btn" onClick={() => query.refetch()}>
-          Retry
-        </button>
-      </div>
-    );
+  // A failed refresh must not throw away a half-written reply or an open dialog.
+  const keep = query.data !== undefined && !query.isPlaceholderData && !refused(query.error);
+  const problem = query.isError && (
+    <div className={keep ? "sd-warn" : "sd-note"} role="alert">
+      {supportErrorText(query.error)}{" "}
+      <button className="aw-btn" onClick={() => query.refetch()}>
+        Retry
+      </button>
+    </div>
+  );
+  if (problem && !keep) return problem;
   if (query.isPending || query.isPlaceholderData)
     return (
       <p className="sd-note" role="status">
         Loading…
       </p>
     );
-  return children;
+  return (
+    <>
+      {problem}
+      {children}
+    </>
+  );
 }
 export function Desk({
   title,
