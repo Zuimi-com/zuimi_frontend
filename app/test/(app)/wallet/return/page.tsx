@@ -87,6 +87,9 @@ function PaymentReturn() {
         <Link className="btn" href="/test/wallet">
           Open wallet
         </Link>
+        <Link className="btn" href={reference ? `/test/help/new?payment=${encodeURIComponent(reference)}` : "/test/help/new"}>
+          Get help with this payment
+        </Link>
       </div>
     </>
   );

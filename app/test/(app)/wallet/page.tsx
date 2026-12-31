@@ -166,6 +166,9 @@ export default function WalletPage() {
               Share tokens
             </Link>
           </div>
+          <Link className="link mt-3" href="/test/help/new">
+            A payment is missing? Get help
+          </Link>
           <Pending />
         </div>
         <Loaded query={transactions}>{(items) => <Transactions items={items} />}</Loaded>
