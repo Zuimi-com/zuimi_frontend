@@ -271,3 +271,23 @@ test('grouped navigation routes catalogue readers to the first permitted tab', a
   assert.equal(await group.isVisible(), false);
   await noPageOverflow(page);
 });
+
+test('a deep link opens the requested report page without making a decision', async t => {
+  const browser = await openBrowser(t);
+  const page = await dashboardPage(t, browser, 390);
+  const requests = [];
+  await page.route('**/api/admin/backend/community/**', route => {
+    requests.push(route.request().method() + ' ' + new URL(route.request().url()).search);
+    return route.fulfill({ json: {
+      count: 21, next: null, results: [{
+        id:'last-report', reason:'Missing credit', details:'', created_at:'2026-12-01T10:00:00Z',
+        target:{ type:'post', title:'Test film', body:'Test body' }, author:{ name:'Test viewer' },
+      }]
+    }});
+  });
+  await page.goto('/admin/reports?page=2#report-last-report');
+  await page.locator('#report-last-report').waitFor();
+  assert.deepEqual([...new Set(requests)], ['GET ?status=pending&page=2']);
+  assert.equal(await page.getByRole('dialog').count(), 0);
+  await noPageOverflow(page);
+});

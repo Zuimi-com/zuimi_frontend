@@ -1,4 +1,5 @@
 "use client";
+import { revealRecord } from "@/components/admin/workspace/target";
 
 import {
   CatalogGenre,
@@ -1414,6 +1415,7 @@ export default function MovieUploadSection() {
               return (
                 <article
                   key={asset.id}
+                  id={`asset-${asset.id}`} ref={revealRecord} tabIndex={-1}
                   className="rounded-2xl border border-slate-200 p-4 sm:p-5"
                 >
                   <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
