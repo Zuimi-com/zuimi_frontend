@@ -1,13 +1,15 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 
 import PageHead from "@/components/viewer/PageHead";
 import { copyText } from "@/components/viewer/share";
 import { Dialog, FormError } from "@/components/viewer/ui";
 import { FormProblem, useForm } from "@/components/viewer/useForm";
 import { naira, tokens } from "@/lib/viewer/format";
+import { insights, rememberCheckout, takeCheckout } from "@/lib/viewer/insights";
+import { TokenPurchase, trackTokenPurchase } from "@/lib/viewer/insights/recorder";
 import { rememberFilm, startPayment } from "@/lib/viewer/payments";
 import { useFilms } from "@/lib/viewer/queries";
 import { getPurchaseAmounts, PurchaseEntry, sanitizePurchaseInput, TOKEN_PRICE_NAIRA } from "@/lib/viewer/token-purchase";
@@ -21,18 +23,49 @@ function BuyTokens() {
   const [link, setLink] = useState("");
   const { amountNaira, amountText, tokensText } = getPurchaseAmounts(entry);
 
-  const check = () => {
-    if (amountNaira <= 0) throw new FormProblem("Enter how much you want to buy.");
+  const purchase = useRef<TokenPurchase | null>(null);
+  useEffect(() => {
+    const opened = trackTokenPurchase(insights(), filmId ?? undefined);
+    purchase.current = opened;
+    // The Back button can bring this page back from Paystack exactly as it was left.
+    const back = (event: PageTransitionEvent) => {
+      const checkout = event.persisted ? takeCheckout() : null;
+      if (checkout) opened.cameBack(checkout.away);
+    };
+    window.addEventListener("pageshow", back);
+    return () => {
+      window.removeEventListener("pageshow", back);
+      opened.end();
+    };
+  }, [filmId]);
+  const change = (next: PurchaseEntry) => {
+    setEntry(next);
+    purchase.current?.typed(getPurchaseAmounts(next).amountNaira);
+  };
+
+  const start = async (returnTo?: string) => {
+    try {
+      if (amountNaira <= 0) throw new FormProblem("Enter how much you want to buy.");
+      purchase.current?.confirmed();
+      return await startPayment(amountText, returnTo);
+    } catch (error) {
+      purchase.current?.failed();
+      throw error;
+    }
   };
   const pay = useForm(async () => {
-    check();
-    const payment = await startPayment(amountText, `${window.location.origin}/test/wallet/return`);
+    const payment = await start(`${window.location.origin}/test/wallet/return`);
     rememberFilm(filmId);
+    if (purchase.current) {
+      purchase.current.left(payment.reference);
+      rememberCheckout(purchase.current.snapshot());
+    }
     window.location.assign(payment.authorization_url);
   });
   const ask = useForm(async () => {
-    check();
-    setLink((await startPayment(amountText)).authorization_url);
+    const payment = await start();
+    purchase.current?.askedSomeone(payment.reference);
+    setLink(payment.authorization_url);
   });
   const busy = pay.busy || ask.busy;
   const other = (unit: PurchaseEntry["unit"], converted: string) =>
@@ -56,7 +89,7 @@ function BuyTokens() {
             autoComplete="off"
             placeholder="0.00"
             value={other("naira", amountText)}
-            onChange={(event) => setEntry({ unit: "naira", value: sanitizePurchaseInput(event.target.value) })}
+            onChange={(event) => change({ unit: "naira", value: sanitizePurchaseInput(event.target.value) })}
           />
         </label>
         <label className="field">
@@ -67,7 +100,7 @@ function BuyTokens() {
             autoComplete="off"
             placeholder="0.00"
             value={other("tokens", tokensText)}
-            onChange={(event) => setEntry({ unit: "tokens", value: sanitizePurchaseInput(event.target.value) })}
+            onChange={(event) => change({ unit: "tokens", value: sanitizePurchaseInput(event.target.value) })}
           />
         </label>
         <FormError>{pay.error || ask.error}</FormError>
