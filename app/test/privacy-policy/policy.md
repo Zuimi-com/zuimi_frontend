@@ -64,7 +64,7 @@ We do not make decisions with serious effects on you by computer alone.
 
 ## Who can see your data
 
-**Other people on Zuimi.** Your username (or your name, if you have not set one), your picture and anything you post in the community are visible to others. Anyone signed in can also find you by your username, name or email address when adding friends, and will see your full name.
+**Other people on Zuimi.** Your username (or your name, if you have not set one), your picture and anything you post in the community are visible to others. Anyone signed in can also find you by your username, your name or your complete email address when adding friends, and will see your full name.
 
 **Companies that work for us.** They may use your data only to provide their service to us.
 
@@ -88,8 +88,8 @@ Some of these companies keep data outside Nigeria, including in [countries]. Whe
 | Your account, and records of how you use Zuimi | While your account is open, then 90 days after it is deleted |
 | Payment and sales records | [6 years: confirm with your accountant], without your name or email once your account is wiped |
 | Help requests, community posts and records of moderation | [period] after your account is wiped. Deleted accounts' posts are hidden from others. |
-| Film playing records, including IP address and device ID | [12 months] |
-| Sign-up steps of people who never sign in | [90 days] |
+| Film playing records, including IP address and device ID | 12 months after they were last used |
+| Sign-up steps of people who never sign in | 90 days |
 | Filmmaker applications | [period] |
 | Mailing list | Until you ask us to take you off it |
 
