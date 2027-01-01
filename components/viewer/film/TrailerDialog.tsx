@@ -1,13 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import { followVideo } from "@/lib/viewer/insights";
 import type { Film } from "@/lib/viewer/types";
 
 import { Dialog } from "../ui";
 
 export default function TrailerDialog({ film, onClose }: { film: Film; onClose: () => void }) {
   const [failed, setFailed] = useState(false);
+  const video = useRef<HTMLVideoElement>(null);
+  // The player is there from the start. If it fails, what was played until then still counts.
+  useEffect(() => (video.current ? followVideo(video.current, "trailer", film.id) : undefined), [film.id]);
   return (
     <Dialog title={`${film.title} trailer`} onClose={onClose} roomy>
       {failed ? (
@@ -17,6 +21,7 @@ export default function TrailerDialog({ film, onClose }: { film: Film; onClose: 
         </a>
       ) : (
         <video
+          ref={video}
           className="aspect-video w-full rounded-lg bg-black"
           src={film.trailer_url ?? undefined}
           poster={film.wide_image ?? undefined}

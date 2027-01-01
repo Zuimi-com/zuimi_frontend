@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ReactNode, useEffect, useRef, useState } from "react";
 
 import { clock } from "@/lib/viewer/format";
+import { followVideo } from "@/lib/viewer/insights";
 import type { Film } from "@/lib/viewer/types";
 
 import { Spinner } from "../ui";
@@ -106,6 +107,8 @@ export default function Player({ film, bar }: { film: Film; bar: ReactNode }) {
       window.clearTimeout(idleTimer.current);
     };
   }, []);
+
+  useEffect(() => (video.current ? followVideo(video.current, "film", film.id) : undefined), [film.id]);
 
   const button = "icon text-white";
   return (
