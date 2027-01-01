@@ -32,7 +32,7 @@ function create() {
       now: Date.now,
       uuid: () => window.crypto.randomUUID(),
       // What is waiting stays in memory: two tabs must not send each other's events.
-      save: ({ visitor, visit, seenAt, off }) => write(local, WHO_KEY, { visitor, visit, seenAt, off }),
+      save: (state) => write(local, WHO_KEY, { ...state, queue: undefined }),
       post: async (batch) => {
         const response = await fetch("/api/viewer/insights", {
           method: "POST",
@@ -51,6 +51,8 @@ function create() {
 
 /** Only in the browser. */
 export const insights = () => (started ??= create());
+export const watchChoice = (watcher: () => void) => insights().watch(watcher);
+export const currentChoice = () => insights().choice();
 
 /** Keeps the clock running. Returns how to stop it. */
 export function runInsights() {
@@ -85,7 +87,9 @@ export function runInsights() {
 }
 
 /** Paying leaves the website, so the purchase is picked up again by whichever page the person comes back to. */
-export const rememberCheckout = (event: InsightEvent) => write(session, CHECKOUT_KEY, { event, leftAt: Date.now() });
+export function rememberCheckout(event: InsightEvent) {
+  if (!insights().isOff()) write(session, CHECKOUT_KEY, { event, leftAt: Date.now() });
+}
 
 /** The purchase that went to Paystack, once, with the seconds spent there. */
 export function takeCheckout() {

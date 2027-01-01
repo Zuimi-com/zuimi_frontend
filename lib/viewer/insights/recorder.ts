@@ -17,8 +17,10 @@ export type InsightEvent = {
 };
 type Subject = Pick<InsightEvent, "kind" | "screen" | "film">;
 type Patch = Partial<Pick<InsightEvent, "reached" | "length" | "details">>;
-export type Saved = { visitor: string; visit: string; seenAt: number; off: boolean; queue: InsightEvent[] };
-export type Batch = { visitor: string; platform: Platform; sent_at: string; events: InsightEvent[] };
+/** null: not asked yet. Only a yes lets anything be recorded, sent or given an ID. */
+export type Choice = "yes" | "no" | null;
+export type Saved = { choice: Choice; visitor?: string; visit?: string; seenAt?: number; queue?: InsightEvent[] };
+export type Batch = { visitor: string; platform: Platform; sent_at: string; agreed: true; events: InsightEvent[] };
 /** status 0 means the request never got an answer. */
 export type Answer = { status: number; tracking?: boolean };
 type Environment = {
@@ -53,18 +55,20 @@ export type Live = {
 
 export function createRecorder(environment: Environment, saved: Partial<Saved> = {}) {
   const { platform, now, uuid } = environment;
-  let visitor = saved.visitor || uuid();
-  let visit = saved.visit || uuid();
-  let seenAt = saved.seenAt ?? now();
-  let off = saved.off ?? false;
+  let choice: Choice = null;
+  let visitor = uuid();
+  let visit = uuid();
+  let seenAt = now();
   let visible = true;
   let hasNews = false;
   let lastSent = now();
   let sending: Promise<void> | null = null;
-  const queue = new Map((saved.queue ?? []).map((event) => [event.key, event]));
-  const running = new Set<{ settle: () => void; store: () => void; renew: () => void }>();
+  const queue = new Map<string, InsightEvent>();
+  const running = new Set<{ settle: () => void; store: () => void; renew: () => void; restart: () => void }>();
+  const watchers = new Set<() => void>();
 
-  const save = () => environment.save({ visitor, visit, seenAt, off, queue: [...queue.values()] });
+  const isOff = () => choice !== "yes";
+  const save = () => environment.save(isOff() ? { choice } : { choice, visitor, visit, seenAt, queue: [...queue.values()] });
   const freshVisit = () => {
     if (now() - seenAt < NEW_VISIT_MS) return false;
     visit = uuid();
@@ -72,7 +76,7 @@ export function createRecorder(environment: Environment, saved: Partial<Saved> =
   };
 
   function put(event: InsightEvent) {
-    if (off) return;
+    if (isOff()) return;
     queue.set(event.key, event);
     while (queue.size > MOST_KEPT) queue.delete(queue.keys().next().value as string);
   }
@@ -86,6 +90,8 @@ export function createRecorder(environment: Environment, saved: Partial<Saved> =
     const isPlay = subject.kind === "trailer" || subject.kind === "film";
     let active = !isPlay;
     let ended = false;
+    // What began before the yes is never recorded, apart from the rest of the time on that screen.
+    let allowed = !isOff();
     const begun = now();
     let from = begun;
     const settle = () => {
@@ -94,7 +100,9 @@ export function createRecorder(environment: Environment, saved: Partial<Saved> =
       from = now();
       if (active && (visible || isPlay) && step > 0) event = { ...event, seconds: event.seconds + step / 1000 };
     };
-    const store = () => put({ ...event, seconds: Math.round(event.seconds * 10) / 10 });
+    const store = () => {
+      if (allowed) put({ ...event, seconds: Math.round(event.seconds * 10) / 10 });
+    };
     const finish = () => {
       store();
       hasNews = true;
@@ -105,7 +113,14 @@ export function createRecorder(environment: Environment, saved: Partial<Saved> =
       store,
       /** Coming back the next day is another look at the same screen. */
       renew: () => {
-        if (event.kind === "screen") event = { ...event, key: uuid(), visit, seconds: 0, at: new Date(now()).toISOString() };
+        if (event.kind !== "screen") return;
+        event = { ...event, key: uuid(), visit, seconds: 0, at: new Date(now()).toISOString() };
+        allowed = !isOff();
+      },
+      restart: () => {
+        settle();
+        allowed = false;
+        entry.renew();
       },
     };
     running.add(entry);
@@ -147,18 +162,18 @@ export function createRecorder(environment: Environment, saved: Partial<Saved> =
   const settleAll = () => running.forEach((entry) => entry.settle());
 
   async function send() {
-    while (queue.size && !off) {
+    while (queue.size && !isOff()) {
       const events = [...queue.values()].slice(0, BATCH);
       const from = visitor;
       const answer = await environment
-        .post({ visitor, platform, sent_at: new Date(now()).toISOString(), events })
+        .post({ visitor, platform, sent_at: new Date(now()).toISOString(), agreed: true, events })
         .catch((): Answer => ({ status: 0 }));
       if (from !== visitor) return;
       const refused = [400, 403, 404, 413].includes(answer.status);
       if (answer.status !== 200 && !refused) return save();
       // An event that grew while it was on its way has to go again.
       for (const event of events) if (queue.get(event.key) === event) queue.delete(event.key);
-      if (answer.tracking === false) return setOff(true);
+      if (answer.tracking === false) return setChoice("no");
       save();
     }
   }
@@ -173,11 +188,26 @@ export function createRecorder(environment: Environment, saved: Partial<Saved> =
     return sending;
   }
 
-  function setOff(value: boolean) {
-    off = value;
-    if (off) queue.clear();
+  function setChoice(value: Choice) {
+    const wasOff = isOff();
+    choice = value;
+    if (isOff()) queue.clear();
+    if (isOff() !== wasOff) running.forEach((entry) => entry.restart());
+    save();
+    watchers.forEach((watcher) => watcher());
+  }
+
+  /** Brings back what this device kept. What was kept without a yes is left behind. */
+  function restore(earlier: Partial<Saved>) {
+    if (earlier.choice === "yes") {
+      visitor = earlier.visitor || visitor;
+      if (earlier.visit && now() - (earlier.seenAt ?? 0) < NEW_VISIT_MS) visit = earlier.visit;
+    }
+    setChoice(earlier.choice ?? null);
+    earlier.queue?.forEach(put);
     save();
   }
+  restore(saved);
 
   return {
     start,
@@ -188,25 +218,22 @@ export function createRecorder(environment: Environment, saved: Partial<Saved> =
       save();
     },
     /** For storage that answers after the app has started. */
-    restore(earlier: Saved) {
-      visitor = earlier.visitor;
-      off = earlier.off;
-      if (now() - earlier.seenAt < NEW_VISIT_MS) visit = earlier.visit;
-      const recent = [...queue.values()];
-      queue.clear();
-      if (!off) [...earlier.queue, ...recent].forEach(put);
-      running.forEach((entry) => entry.renew());
-      save();
+    restore,
+    choice: () => choice,
+    isOff,
+    setChoice,
+    /** Calls back whenever the choice may have changed. Returns how to stop. */
+    watch(watcher: () => void) {
+      watchers.add(watcher);
+      return () => void watchers.delete(watcher);
     },
-    isOff: () => off,
-    setOff,
     /** Call every TICK_MS. */
     tick() {
       settleAll();
       if (visible) {
         seenAt = now();
         running.forEach((entry) => entry.store());
-        if (running.size) save();
+        if (running.size && !isOff()) save();
       }
       if (queue.size && now() - lastSent >= (hasNews ? SEND_NEWS_MS : SEND_GROWTH_MS)) void flush();
     },
@@ -226,13 +253,13 @@ export function createRecorder(environment: Environment, saved: Partial<Saved> =
       if (freshVisit()) running.forEach((entry) => entry.renew());
       seenAt = now();
     },
-    /** The next person on this device must not be mixed up with this one. Send what is waiting first. */
+    /** The next person on this device must not be mixed up with this one, and answers for themselves.
+     * Send what is waiting first. */
     forget() {
-      queue.clear();
       visitor = uuid();
       visit = uuid();
       seenAt = now();
-      save();
+      setChoice(null);
     },
   };
 }

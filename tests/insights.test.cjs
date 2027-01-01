@@ -14,7 +14,8 @@ function load(file) {
 const core = load("lib/viewer/insights/recorder.ts");
 const { screenFor } = load("lib/viewer/insights/screens.ts");
 
-function setup(saved, answer = () => ({ status: 200, tracking: true })) {
+const YES = { choice: "yes" };
+function setup(saved = YES, answer = () => ({ status: 200, tracking: true })) {
   let time = Date.parse("2027-01-01T10:00:00Z");
   let id = 0;
   const posts = [];
@@ -82,7 +83,7 @@ test("pages passed through are not screen views", async () => {
 });
 
 test("events wait for the connection and survive a restart", async () => {
-  const down = setup({}, () => { throw Error("offline"); });
+  const down = setup(YES, () => { throw Error("offline"); });
   const live = down.recorder.start({ kind: "screen", screen: "home" });
   down.use(5);
   live.end();
@@ -96,7 +97,7 @@ test("events wait for the connection and survive a restart", async () => {
 
 test("a refused batch is dropped and a busy server is tried again", async () => {
   for (const [status, left] of [[400, 0], [401, 1], [429, 1], [502, 1]]) {
-    const h = setup({}, () => ({ status }));
+    const h = setup(YES, () => ({ status }));
     const live = h.recorder.start({ kind: "screen", screen: "home" });
     h.skip(2);
     live.end();
@@ -109,7 +110,7 @@ test("an event that grew while it was being sent is sent again", async () => {
   let release;
   const waiting = new Promise((resolve) => { release = resolve; });
   let first = true;
-  const h = setup({}, async () => {
+  const h = setup(YES, async () => {
     if (first) { first = false; await waiting; }
     return { status: 200, tracking: true };
   });
@@ -123,8 +124,50 @@ test("an event that grew while it was being sent is sent again", async () => {
   assert.deepEqual(h.sent().map((event) => event.seconds), [5, 10]);
 });
 
+test("nothing is recorded, sent or given an ID before a yes", async () => {
+  for (const choice of [undefined, null, "no"]) {
+    const h = setup({ choice, visitor: "before", queue: [{ key: "old" }] });
+    const purchase = core.trackTokenPurchase(h.recorder);
+    h.recorder.start({ kind: "screen", screen: "home" });
+    purchase.typed(100);
+    h.use(120);
+    purchase.end();
+    h.recorder.setVisible(false);
+    await h.recorder.flush();
+    assert.equal(h.posts.length, 0);
+    assert.deepEqual(h.saved(), { choice: choice ?? null });
+  }
+});
+
+test("after a yes only what follows counts", async () => {
+  const h = setup({});
+  const seen = [];
+  h.recorder.watch(() => seen.push(h.recorder.choice()));
+  const live = h.recorder.start({ kind: "screen", screen: "home" });
+  const trailer = core.trackPlay(h.recorder, "trailer", "film-1");
+  trailer.sample(0, 100, "playing");
+  h.use(60);
+  h.recorder.setChoice("yes");
+  h.use(10);
+  trailer.sample(70, 100, "playing");
+  trailer.end();
+  live.end();
+  await h.recorder.flush();
+  assert.deepEqual(seen, ["yes"]);
+  assert.deepEqual([...new Set(h.sent().map((event) => event.kind))], ["screen"]);
+  assert.equal(last(h).seconds, 10);
+  assert.ok(h.posts.every((batch) => batch.agreed === true));
+});
+
+test("the next person on the device is asked for themselves", () => {
+  const h = setup();
+  h.recorder.forget();
+  assert.equal(h.recorder.choice(), null);
+  assert.deepEqual(h.saved(), { choice: null });
+});
+
 test("the off switch stops everything, wherever it was used", async () => {
-  const h = setup({}, () => ({ status: 200, tracking: false }));
+  const h = setup(YES, () => ({ status: 200, tracking: false }));
   h.recorder.start({ kind: "screen", screen: "home" });
   h.use(60);
   await settled();
@@ -137,7 +180,7 @@ test("the off switch stops everything, wherever it was used", async () => {
 });
 
 test("signing out starts a new visitor with nothing waiting", async () => {
-  const h = setup({ visitor: "before", queue: [] });
+  const h = setup({ ...YES, visitor: "before", queue: [] });
   const live = h.recorder.start({ kind: "screen", screen: "settings" });
   h.skip(5);
   live.end();
@@ -217,8 +260,8 @@ test("a payment answered after the screen closed is still recorded", async () =>
 
 test("storage that answers late brings back the visitor, the switch and what was waiting", async () => {
   const waiting = { key: "old", visit: "v", kind: "screen", screen: "home", seconds: 3, details: {}, at: "2027-01-01T09:59:00Z" };
-  const earlier = { visitor: "me", visit: "v", seenAt: Date.parse("2027-01-01T09:55:00Z"), off: false, queue: [waiting] };
-  const h = setup();
+  const earlier = { visitor: "me", visit: "v", seenAt: Date.parse("2027-01-01T09:55:00Z"), choice: "yes", queue: [waiting] };
+  const h = setup({});
   const live = h.recorder.start({ kind: "screen", screen: "discover" });
   h.recorder.restore(earlier);
   h.use(5);
@@ -226,10 +269,13 @@ test("storage that answers late brings back the visitor, the switch and what was
   await h.recorder.flush();
   assert.deepEqual(h.sent().map((event) => [event.screen, event.visit]), [["home", "v"], ["discover", "v"]]);
   assert.equal(h.posts[0].visitor, "me");
-  const off = setup();
-  off.recorder.restore({ ...earlier, off: true });
-  await off.recorder.flush();
-  assert.equal(off.posts.length, 0);
+  for (const choice of ["no", null, undefined]) {
+    const off = setup({});
+    off.recorder.restore({ ...earlier, choice });
+    await off.recorder.flush();
+    assert.equal(off.posts.length, 0);
+    assert.deepEqual(off.saved(), { choice: choice ?? null });
+  }
 });
 
 test("every viewer page has a screen name", () => {

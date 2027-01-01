@@ -20,7 +20,7 @@ function silence() {
   return file;
 }
 
-async function open(t, { signedIn = true, width = 1280 } = {}) {
+async function open(t, { signedIn = true, width = 1280, asked = true } = {}) {
   const browser = await chromium.launch({
     executablePath: process.env.ZUIMI_BROWSER_PATH || undefined, args: ["--autoplay-policy=no-user-gesture-required"],
   });
@@ -34,12 +34,14 @@ async function open(t, { signedIn = true, width = 1280 } = {}) {
 
   const events = new Map();
   const batches = [];
-  const choice = { tracking: true };
+  const choice = { tracking: asked, asked };
   await page.route("**/api/viewer/insights", (route) => {
     const batch = route.request().postDataJSON();
     batches.push(batch);
     for (const event of batch.events) events.set(event.key, event);
-    return route.fulfill({ json: { tracking: choice.tracking, kept: batch.events.length } });
+    // Like the server: a yes from the device counts until the account has an answer of its own.
+    const tracking = choice.asked ? choice.tracking : batch.agreed;
+    return route.fulfill({ json: { tracking, kept: tracking ? batch.events.length : 0 } });
   });
   const film = {
     id: FILM, title: "The Weaver", price: "50.00", duration: 90, genre_profiles_data: [], actors: [], cast: "", director: "", release_date: "2026-01-01",
@@ -48,7 +50,7 @@ async function open(t, { signedIn = true, width = 1280 } = {}) {
   await page.route("**/trailer.wav", (route) => route.fulfill({ contentType: "audio/wav", body: silence() }));
   await page.route("**/api/viewer/backend/**", (route) => {
     const path = new URL(route.request().url()).pathname.replace("/api/viewer/backend/", "").replace(/\/$/, "");
-    if (path === "insights/choice" && route.request().method() === "PUT") Object.assign(choice, route.request().postDataJSON());
+    if (path === "insights/choice" && route.request().method() === "PUT") Object.assign(choice, route.request().postDataJSON(), { asked: true });
     const responses = {
       "insights/choice": choice, movies: [film], [`movies/${FILM}`]: film, "movies/my-purchases": [], "movies/recommendations": [],
       "movies/library": { saved_movie_ids: [], playlists: [] }, "user/profile": { full_name: "Test Viewer" },
@@ -113,9 +115,10 @@ test("Buying tokens shows the time before typing and the time on Paystack", asyn
 test("Joining is recorded before there is an account, without what was typed", async (t) => {
   const { page, batches, find } = await open(t, { signedIn: false });
   await page.goto("/test/welcome", { timeout: 90000 });
+  await page.getByRole("button", { name: "Yes, record" }).click();
   await page.waitForTimeout(500);
   await page.getByRole("link", { name: "Create account" }).click();
-  await page.getByText("We record how you use Zuimi").waitFor();
+  await page.getByRole("heading", { name: "Create your account" }).waitFor();
   await page.getByLabel("Full name").fill("Secret Name");
   await page.waitForTimeout(500);
   await page.getByRole("link", { name: "Sign in" }).click();
@@ -123,6 +126,58 @@ test("Joining is recorded before there is an account, without what was typed", a
   await find("screen", (event) => event.screen === "sign_up");
   assert.ok(!JSON.stringify(batches).includes("Secret"));
   assert.equal(new Set(batches.map((batch) => batch.visitor)).size, 1);
+});
+
+test("Nothing is recorded or kept until the person answers, and no means no", async (t) => {
+  for (const [width, signedIn, path] of [[390, false, "/test/welcome"], [1280, true, "/test/discover"]]) {
+    const { page, batches, choice } = await open(t, { signedIn, width, asked: false });
+    const kept = () => page.evaluate(() => JSON.parse(localStorage.getItem("zuimi:viewer-insights")));
+    await page.goto(path, { timeout: 90000 });
+    const question = page.getByRole("region", { name: "Can we record how you use Zuimi?" });
+    await question.waitFor();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    if (process.env.ZUIMI_SHOTS) await page.screenshot({ path: `${process.env.ZUIMI_SHOTS}/ask-${width}.png` });
+    const [no, yes] = await Promise.all(["No, don’t record", "Yes, record"].map((name) => question.getByRole("button", { name }).evaluate(
+      (button) => [getComputedStyle(button).backgroundColor, button.offsetWidth, button.offsetHeight],
+    )));
+    assert.deepEqual(no, yes);
+    await page.waitForTimeout(6000);
+    assert.deepEqual(await kept(), { choice: null });
+    await question.getByRole("button", { name: "No, don’t record" }).click();
+    await question.waitFor({ state: "detached" });
+    await page.reload();
+    await page.waitForTimeout(1000);
+    // Leaving a screen is what sends it.
+    await page.getByRole("link", { name: signedIn ? "Community" : "Create account", exact: true }).first().click();
+    await page.waitForTimeout(6000);
+    assert.equal(await question.count(), 0);
+    assert.deepEqual(await kept(), { choice: "no" });
+    assert.equal(batches.length, 0);
+    assert.deepEqual(choice, signedIn ? { tracking: false, asked: true } : { tracking: false, asked: false });
+  }
+});
+
+test("An answer given before signing in follows the person into their account", async (t) => {
+  const { page, choice, find } = await open(t, { signedIn: false, asked: false });
+  await page.goto("/test/sign-up", { timeout: 90000 });
+  await page.getByRole("button", { name: "Yes, record" }).click();
+  await page.context().addCookies([{ name: "zuimi_viewer_access", value: "local-fixture", url: baseURL }]);
+  await page.goto("/test/discover");
+  await page.waitForTimeout(1000);
+  await page.getByRole("link", { name: "Community", exact: true }).first().click();
+  await find("screen", (event) => event.screen === "discover");
+  assert.deepEqual(choice, { tracking: true, asked: true });
+  assert.equal(await page.getByText("Can we record how you use Zuimi?").count(), 0);
+});
+
+test("Anyone can read the Privacy Policy, and the question stays out of its way", async (t) => {
+  const { page } = await open(t, { signedIn: false, width: 390, asked: false });
+  await page.goto("/test/privacy-policy", { timeout: 90000 });
+  await page.getByRole("heading", { name: "Zuimi Privacy Policy" }).waitFor();
+  assert.ok(await page.locator("table").count() >= 4);
+  assert.equal(await page.getByRole("region", { name: "Can we record how you use Zuimi?" }).count(), 0);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  if (process.env.ZUIMI_SHOTS) await page.screenshot({ path: `${process.env.ZUIMI_SHOTS}/policy.png` });
 });
 
 test("The switch in settings stops recording", async (t) => {
