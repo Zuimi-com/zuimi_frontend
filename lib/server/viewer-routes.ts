@@ -32,6 +32,8 @@ const ROUTES = [
   route("POST", `notifications/(read-all|${ID}/read)`),
   route("POST", "newsletter/subscribe"),
 
+  route("GET PUT", "insights/choice"),
+
   route("GET POST", "support/my-cases"),
   route("GET", "support/my-cases/(payments|\\d+)"),
   route("POST", "support/my-cases/\\d+/reply"),

@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 import { auth, SIGNED_OUT_EVENT, ViewerApiError } from "@/lib/viewer/api";
+import { forgetViewer, insights } from "@/lib/viewer/insights";
+
+import Insights from "./Insights";
 
 export type ThemeChoice = "dark" | "light" | "system";
 const THEME_KEY = "zuimi:viewer-theme";
@@ -53,6 +56,7 @@ export default function ViewerRoot({ children }: { children: ReactNode }) {
   useEffect(() => {
     const leave = () => {
       client.clear();
+      insights().forget();
       const { pathname, search } = window.location;
       if (/^\/test\/(welcome|sign-in|sign-up|forgot-password)/.test(pathname)) return;
       router.replace(`/test/sign-in?next=${encodeURIComponent(pathname + search)}`);
@@ -67,6 +71,7 @@ export default function ViewerRoot({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    await forgetViewer();
     await auth("logout");
     // A full page load leaves nothing of this account in memory, and no late request to bounce the next page.
     window.location.replace("/test/welcome");
@@ -80,7 +85,7 @@ export default function ViewerRoot({ children }: { children: ReactNode }) {
     <QueryClientProvider client={client}>
       <ViewerContext.Provider value={value}>
         <div className="zv" data-theme={light ? "light" : "dark"}>
-          {children}
+          <Insights>{children}</Insights>
         </div>
       </ViewerContext.Provider>
     </QueryClientProvider>

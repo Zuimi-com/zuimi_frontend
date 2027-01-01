@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  ChartNoAxesColumn,
   MessagesSquare,
   UserSearch,
   MailX,
@@ -32,6 +33,7 @@ const groups: { title: string; items: Item[] }[] = [
     items: [
       { path: "/admin", label: "Dashboard", icon: LayoutDashboard },
       { path: "/admin/review", label: "Review queue", icon: Inbox },
+      { path: "/admin/insights", label: "Viewer activity", icon: ChartNoAxesColumn },
       { path: "/eco/boarddash/55019", label: "Coordination board", icon: CalendarRange },
     ],
   },

@@ -10,6 +10,7 @@ import Account from "@/components/viewer/settings/Account";
 import { Blocked, Reports, Verification } from "@/components/viewer/settings/CommunitySettings";
 import Friends from "@/components/viewer/settings/Friends";
 import { Appearance, Interests, Newsletter } from "@/components/viewer/settings/Preferences";
+import Privacy from "@/components/viewer/settings/Privacy";
 import Security from "@/components/viewer/settings/Security";
 import { FormError } from "@/components/viewer/ui";
 import { useForm } from "@/components/viewer/useForm";
@@ -18,6 +19,7 @@ import { useViewer } from "@/components/viewer/ViewerRoot";
 const SECTIONS: Record<string, [string, ComponentType]> = {
   account: ["Account", Account],
   security: ["Password and security", Security],
+  privacy: ["Privacy", Privacy],
   interests: ["Interests", Interests],
   friends: ["Friends", Friends],
   appearance: ["Appearance", Appearance],

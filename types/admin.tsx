@@ -5,6 +5,7 @@ export type AdminSection =
   | "/admin/support/payments"
   | "/admin/support/blocked-emails"
   | "/admin/review"
+  | "/admin/insights"
   | "/admin/movies"
   | "/admin/producers"
   | "/admin/directors"

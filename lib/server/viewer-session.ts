@@ -100,6 +100,11 @@ export async function fetchUrlWithViewerSession(url: string, init: RequestInit =
 export const fetchWithViewerSession = (path: string, init: RequestInit = {}) =>
   fetchUrlWithViewerSession(backendUrl(path), init);
 
+export async function hasViewerSession() {
+  const store = await cookies();
+  return store.has(ACCESS_COOKIE) || store.has(REFRESH_COOKIE);
+}
+
 export async function getRefreshToken() {
   return (await cookies()).get(REFRESH_COOKIE)?.value ?? null;
 }

@@ -2,10 +2,12 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { api } from "@/lib/viewer/api";
 import { filmArt, filmLength, tokens } from "@/lib/viewer/format";
+import { insights } from "@/lib/viewer/insights";
+import { FilmPurchase, trackFilmPurchase } from "@/lib/viewer/insights/recorder";
 import { keys, useWallet } from "@/lib/viewer/queries";
 import type { Film } from "@/lib/viewer/types";
 
@@ -16,8 +18,25 @@ export default function BuyDialog({ film, onClose }: { film: Film; onClose: () =
   const client = useQueryClient();
   const wallet = useWallet();
   const [bought, setBought] = useState(false);
+  const purchase = useRef<FilmPurchase | null>(null);
+  useEffect(() => {
+    const opened = trackFilmPurchase(insights(), film.id);
+    purchase.current = opened;
+    return opened.end;
+  }, [film.id]);
+  const balance = wallet.data?.balance;
+  useEffect(() => {
+    if (balance !== undefined) purchase.current?.shortOfTokens(Number(balance) < Number(film.price));
+  }, [balance, film.price]);
   const form = useForm(async () => {
-    await api("movies/buy-movie", { method: "POST", body: { movie: film.id } });
+    try {
+      await api("movies/buy-movie", { method: "POST", body: { movie: film.id } });
+    } catch (error) {
+      purchase.current?.result("failed");
+      throw error;
+    }
+    purchase.current?.result("bought");
+    purchase.current?.end();
     setBought(true);
     void client.invalidateQueries({ queryKey: keys.owned });
     void client.invalidateQueries({ queryKey: keys.wallet });

@@ -6,6 +6,7 @@ import { Suspense, useState } from "react";
 
 import AuthFrame from "@/components/viewer/AuthFrame";
 import CodeForm from "@/components/viewer/auth/CodeForm";
+import { ScreenName } from "@/components/viewer/Insights";
 import PasswordInput from "@/components/viewer/PasswordInput";
 import { FormError } from "@/components/viewer/ui";
 import { FormProblem, useForm } from "@/components/viewer/useForm";
@@ -38,6 +39,7 @@ function SignUp() {
   if (sent) {
     return (
       <AuthFrame title="Check your email">
+        <ScreenName name="verify" />
         <CodeForm
           sentTo={address}
           cta="Verify account"
@@ -81,6 +83,9 @@ function SignUp() {
           <input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} />
           <span>I agree to the Terms of Service and Privacy Policy</span>
         </label>
+        <p className="mut small">
+          We record how you use Zuimi so we can improve it. You can turn this off in Settings, under Privacy.
+        </p>
         <FormError>{form.error}</FormError>
         <button className="btn lg main wide" disabled={form.busy}>
           {form.busy ? "Creating your account…" : "Create account"}
