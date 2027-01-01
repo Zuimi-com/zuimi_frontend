@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 /** The viewer site is for members: without a session only these pages open. */
-const PUBLIC_PAGES = /^\/test\/(welcome|sign-in|sign-up|forgot-password)\/?$/;
+const PUBLIC_PAGES = /^\/test\/(welcome|sign-in|sign-up|forgot-password|privacy-policy)\/?$/;
 
 export function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
