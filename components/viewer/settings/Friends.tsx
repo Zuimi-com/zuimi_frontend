@@ -34,7 +34,7 @@ function Search({ act, busy }: { act: (path: string, body: object, done: string)
     <section>
       <label className="field">
         Find people
-        <input className="input" type="search" placeholder="Name, username or email" value={text} onChange={(event) => setText(event.target.value)} />
+        <input className="input" type="search" placeholder="Name, username or full email" value={text} onChange={(event) => setText(event.target.value)} />
       </label>
       {query.length >= 2 && (
         <Loaded query={results}>
