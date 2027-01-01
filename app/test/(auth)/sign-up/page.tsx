@@ -81,11 +81,13 @@ function SignUp() {
         </div>
         <label className="check mut text-sm">
           <input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} />
-          <span>I agree to the Terms of Service and Privacy Policy</span>
+          <span>
+            I agree to the Terms of Service and{" "}
+            <Link href="/test/privacy-policy" target="_blank" className="link-inline">
+              Privacy Policy
+            </Link>
+          </span>
         </label>
-        <p className="mut small">
-          We record how you use Zuimi so we can improve it. You can turn this off in Settings, under Privacy.
-        </p>
         <FormError>{form.error}</FormError>
         <button className="btn lg main wide" disabled={form.busy}>
           {form.busy ? "Creating your account…" : "Create account"}
