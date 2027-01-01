@@ -25,6 +25,7 @@ const sectionsByPath: Readonly<Record<string, string>> = {
   "/admin/reports": "reports",
   "/admin/forensics": "forensics",
   "/admin/audit": "audit",
+  "/admin/insights": "insights",
   "/eco/boarddash/55019": "coordination",
 };
 
