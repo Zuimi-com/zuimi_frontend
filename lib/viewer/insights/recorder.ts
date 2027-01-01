@@ -89,11 +89,17 @@ export function createRecorder(environment: Environment, saved: Partial<Saved> =
     const begun = now();
     let from = begun;
     const settle = () => {
+      if (ended) return;
       const step = Math.min(now() - from, LONGEST_STEP_MS);
       from = now();
       if (active && (visible || isPlay) && step > 0) event = { ...event, seconds: event.seconds + step / 1000 };
     };
     const store = () => put({ ...event, seconds: Math.round(event.seconds * 10) / 10 });
+    const finish = () => {
+      store();
+      hasNews = true;
+      save();
+    };
     const entry = {
       settle,
       store,
@@ -111,6 +117,8 @@ export function createRecorder(environment: Environment, saved: Partial<Saved> =
       update: (patch) => {
         settle();
         event = { ...event, ...patch, details: { ...event.details, ...patch.details } };
+        // A payment can be answered after its screen has closed.
+        if (ended) finish();
       },
       pause: () => {
         settle();
@@ -126,14 +134,12 @@ export function createRecorder(environment: Environment, saved: Partial<Saved> =
       },
       end: () => {
         if (ended) return;
-        ended = true;
         settle();
+        ended = true;
         running.delete(entry);
         const lasted = isPlay ? (now() - begun) / 1000 : event.seconds;
         if (lasted < SHORTEST_SECONDS && !event.details.outside) return;
-        store();
-        hasNews = true;
-        save();
+        finish();
       },
     };
   }
@@ -179,6 +185,17 @@ export function createRecorder(environment: Environment, saved: Partial<Saved> =
     put: (event: InsightEvent) => {
       put(event);
       hasNews = true;
+      save();
+    },
+    /** For storage that answers after the app has started. */
+    restore(earlier: Saved) {
+      visitor = earlier.visitor;
+      off = earlier.off;
+      if (now() - earlier.seenAt < NEW_VISIT_MS) visit = earlier.visit;
+      const recent = [...queue.values()];
+      queue.clear();
+      if (!off) [...earlier.queue, ...recent].forEach(put);
+      running.forEach((entry) => entry.renew());
       save();
     },
     isOff: () => off,

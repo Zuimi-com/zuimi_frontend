@@ -203,6 +203,35 @@ test("a token purchase shows where the time went", async () => {
   });
 });
 
+test("a payment answered after the screen closed is still recorded", async () => {
+  const h = setup();
+  const purchase = core.trackTokenPurchase(h.recorder);
+  h.use(5);
+  purchase.left("PS_1");
+  purchase.end();
+  h.skip(40);
+  purchase.cameBack(40);
+  await h.recorder.flush();
+  assert.deepEqual([h.sent().length, last(h).seconds, last(h).details.checkout_seconds], [1, 5, 40]);
+});
+
+test("storage that answers late brings back the visitor, the switch and what was waiting", async () => {
+  const waiting = { key: "old", visit: "v", kind: "screen", screen: "home", seconds: 3, details: {}, at: "2027-01-01T09:59:00Z" };
+  const earlier = { visitor: "me", visit: "v", seenAt: Date.parse("2027-01-01T09:55:00Z"), off: false, queue: [waiting] };
+  const h = setup();
+  const live = h.recorder.start({ kind: "screen", screen: "discover" });
+  h.recorder.restore(earlier);
+  h.use(5);
+  live.end();
+  await h.recorder.flush();
+  assert.deepEqual(h.sent().map((event) => [event.screen, event.visit]), [["home", "v"], ["discover", "v"]]);
+  assert.equal(h.posts[0].visitor, "me");
+  const off = setup();
+  off.recorder.restore({ ...earlier, off: true });
+  await off.recorder.flush();
+  assert.equal(off.posts.length, 0);
+});
+
 test("every viewer page has a screen name", () => {
   const film = "0b8f2a52-9a0e-4b5c-9d27-0f6f2f5b7a11";
   for (const [path, expected] of Object.entries({
