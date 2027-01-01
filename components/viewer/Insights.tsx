@@ -1,11 +1,12 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { createContext, ReactNode, useContext, useEffect, useState } from "react";
+import { createContext, ReactNode, useContext, useEffect, useState, useSyncExternalStore } from "react";
 
-import { api } from "@/lib/viewer/api";
-import { finishCheckout, insights, runInsights } from "@/lib/viewer/insights";
+import { currentChoice, finishCheckout, insights, runInsights, watchChoice } from "@/lib/viewer/insights";
 import { screenFor } from "@/lib/viewer/insights/screens";
+
+import TrackingQuestion, { useTrackingChoice } from "./TrackingQuestion";
 
 const NameContext = createContext<(name: string | null) => void>(() => undefined);
 
@@ -19,7 +20,10 @@ export function ScreenName({ name }: { name: string }) {
   return null;
 }
 
-/** Records how long each screen is in view. */
+/** Never in the way of a film, a payment or signing in. */
+const NOT_ASKED_ON = ["watch", "buy_tokens", "sign_in", "verify"];
+
+/** Records how long each screen is in view, once the person has agreed to it. */
 export default function Insights({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [name, setName] = useState<string | null>(null);
@@ -36,13 +40,27 @@ export default function Insights({ children }: { children: ReactNode }) {
     if (!screen) return;
     return insights().start({ kind: "screen", screen, ...(film ? { film } : {}) }).end;
   }, [screen, film]);
-  useEffect(() => {
-    // Nothing is sent while it is off, so this is how a browser learns that it was turned on again elsewhere.
-    if (!signedIn || !insights().isOff()) return;
-    void api<{ tracking: boolean }>("insights/choice")
-      .then(({ tracking }) => insights().setOff(!tracking))
-      .catch(() => undefined);
-  }, [signedIn]);
 
-  return <NameContext.Provider value={setName}>{children}</NameContext.Provider>;
+  const { check } = useTrackingChoice();
+  const [checked, setChecked] = useState(false);
+  useEffect(() => {
+    setChecked(false);
+    if (!signedIn) return;
+    let active = true;
+    void check()
+      .then(() => active && setChecked(true))
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [signedIn, check]);
+  const choice = useSyncExternalStore(watchChoice, currentChoice, () => undefined);
+  const ask = choice === null && Boolean(screen) && !NOT_ASKED_ON.includes(screen ?? "") && (checked || !signedIn);
+
+  return (
+    <NameContext.Provider value={setName}>
+      {children}
+      {ask && <TrackingQuestion signedIn={signedIn} />}
+    </NameContext.Provider>
+  );
 }
